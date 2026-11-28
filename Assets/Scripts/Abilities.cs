@@ -1,12 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Two movement abilities, both on cooldown like the guard:
-///   SHIFT  ring dash - the ten rings burst the player forward in a short, untouchable rush.
-///   CTRL   ring flight - the rings lift the player over walls, rocks and every other obstacle for a few seconds
-///          (the map edge still stops them). Enemies cannot touch a flying player.
-/// </summary>
 public class Abilities : MonoBehaviour
 {
     public const float DashTime = 0.22f, DashSpeed = 17f, DashCooldown = 3.5f;
@@ -23,7 +17,7 @@ public class Abilities : MonoBehaviour
     public static float FlyCooldownLeft { get { return Mathf.Max(0f, flyReadyAt - Time.time); } }
     public static bool DashReady { get { return CanAct && !Dashing && DashCooldownLeft <= 0f; } }
     public static bool FlyReady { get { return CanAct && !Flying && !Landing && FlyCooldownLeft <= 0f; } }
-    static bool CanAct { get { return GameState.Active && !GameState.Over && inst != null && inst.player != null; } }
+    static bool CanAct { get { return GameState.Active && !GameState.Over && !CoopDown.MeDown && inst != null && inst.player != null; } }
 
     static Abilities inst;
     Transform player;
@@ -125,7 +119,6 @@ public class Abilities : MonoBehaviour
         UpdateFx();
     }
 
-    // ------------------------------------------------------------------ flight start / end
     void StartFlight()
     {
         Flying = true; Landing = false; FlyLeft = FlyTime;
@@ -146,7 +139,6 @@ public class Abilities : MonoBehaviour
         Flying = false; Landing = false;
         foreach (var c in cols) if (c != null) c.excludeLayers = 0;
         for (int i = 0; i < srs.Count && i < srLayers.Count; i++) if (srs[i] != null) srs[i].sortingLayerID = srLayers[i];
-        // land on the level that actually has floor under us (flying up from the ground floor must not leave us inside it)
         if (player != null)
         {
             string fl = Nav.FloorAt(player.position);
@@ -163,7 +155,6 @@ public class Abilities : MonoBehaviour
         HideFx();
     }
 
-    /// <summary>Is `p` inside something solid (a wall, rock, tree trunk ...)? Creatures, rings and the player do not count.</summary>
     bool Blocked(Vector2 p)
     {
         float r = 0.3f * GS.S;
@@ -180,7 +171,6 @@ public class Abilities : MonoBehaviour
         return false;
     }
 
-    // ------------------------------------------------------------------ visuals: shadow on the ground + glow while airborne
     void UpdateFx()
     {
         bool air = (Flying || Landing) && player != null;

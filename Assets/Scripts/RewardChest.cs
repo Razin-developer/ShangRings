@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// The map's own "PF Props - Chest 01" (the one nearest the centre) becomes the KILL CHEST. Reaching 1, 10, 100, 500 kills and then every
-/// further 500 (it never ends) stocks it with a reward; the rewards only drop when the player walks up and touches it, and they grow
-/// with every tier. While rewards are waiting the HUD shows a banner and a yellow "!" marker (at the screen edge, pointing to the chest).
-/// </summary>
 public class RewardChest : MonoBehaviour
 {
     public static RewardChest Instance { get; private set; }
@@ -22,9 +17,10 @@ public class RewardChest : MonoBehaviour
     SpriteRenderer glow;
     Transform player;
     int lastPending;
+    float nextSend;
 
-    // ---------------------------------------------------------------- milestones
-    /// <summary>Kills needed for milestone i: 1, 10, 100, 500, 1000, 1500, 2000 ... (endless).</summary>
+    public static void HostClaim() { if (Instance != null && Pending > 0 && GameState.Active) Instance.Claim(); }
+
     public static int Milestone(int i)
     {
         switch (i) { case 0: return 1; case 1: return 10; case 2: return 100; case 3: return 500; }
@@ -36,7 +32,6 @@ public class RewardChest : MonoBehaviour
     public static int NextAt { get { return Milestone(Reached); } }
     public static int PrevAt { get { int r = Reached; return r == 0 ? 0 : Milestone(r - 1); } }
 
-    /// <summary>What milestone t (0-based) pays: score grows with the square of the tier, hearts, and a growing set of boosts.</summary>
     public static int ScoreFor(int t) { return 100 * (t + 1) * (t + 1); }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -93,7 +88,7 @@ public class RewardChest : MonoBehaviour
     {
         if (glow == null) return;
         if (player == null) { var p = GameObject.FindWithTag("Player"); if (p != null) player = p.transform; }
-        bool live = GameState.Active && !GameState.Over && !Tutorial.Active && !Coop.IsGuest;
+        bool live = GameState.Active && !GameState.Over && !Tutorial.Active;
         int pend = live ? Pending : 0;
 
         float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 5f);
@@ -114,7 +109,11 @@ public class RewardChest : MonoBehaviour
         {
             Vector2 pp = (Vector2)player.position + new Vector2(0f, 0.3f * GS.S);
             float reach = 0.7f * GS.S;
-            if (bounds.SqrDistance(pp) < reach * reach) Claim();
+            if (bounds.SqrDistance(pp) < reach * reach && !CoopDown.MeDown)
+            {
+                if (!Coop.IsGuest) Claim();
+                else if (Time.time >= nextSend) { nextSend = Time.time + 1f; Coop.SendClaim(); }      // the host pays out for the team
+            }
         }
     }
 
@@ -132,8 +131,8 @@ public class RewardChest : MonoBehaviour
         Claimed += n;
         GameState.Score += score;
         bool healed = GameState.PlayerHp < GameState.PlayerMaxHp;
-        if (healed) GameState.Heal(hearts);
-        // boosts: the higher the tier the more of them at once (all five from tier 5)
+        if (healed) CoopDown.Heal(false, hearts);
+        if (Coop.HasAvatar) CoopDown.Heal(true, hearts);
         int[] order = { 0, 1, 2, 3, 4 };
         for (int i = 4; i > 0; i--) { int j = Random.Range(0, i + 1); int tmp = order[i]; order[i] = order[j]; order[j] = tmp; }
         string boostNames = "";
@@ -145,6 +144,7 @@ public class RewardChest : MonoBehaviour
         if (boostCount > 0) FloatingText.Add(above + Vector2.up * 1.2f, boostNames.ToUpper(), new Color(0.6f, 0.9f, 1f), 14, 2.4f);
         LastRewardLine = "CHEST CLAIMED   +" + score + "   " + boostNames.ToUpper();
         LastRewardUntil = Time.time + 4f;
+        if (Coop.HasAvatar) BoostDirector.Announce("CHEST REWARD", "+" + score + "  " + boostNames.ToUpper(), new Color(1f, 0.85f, 0.25f), 3f);
         BannerUntil = 0f;
 
         Sfx.Play("chest_open", 1f, 1f);

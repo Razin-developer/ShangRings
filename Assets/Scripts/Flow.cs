@@ -2,7 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Game flow helpers: the real asset preloader (splash -> loading -> menu) and the story text.</summary>
 public static class Flow
 {
     public static bool Loaded;
@@ -40,7 +39,6 @@ public static class Flow
     public static bool StorySeen() { return PlayerPrefs.GetInt(StoryKey, 0) == 1; }
     public static void MarkStorySeen() { PlayerPrefs.SetInt(StoryKey, 1); PlayerPrefs.Save(); }
 
-    /// <summary>Actually loads every sprite sheet, clip and costume texture, and warms the world/effects, with progress.</summary>
     public static IEnumerator Preload()
     {
         Loaded = false; Progress = 0f;

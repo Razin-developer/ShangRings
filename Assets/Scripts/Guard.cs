@@ -1,10 +1,9 @@
 using UnityEngine;
 
-/// <summary>Hold E to raise a guard that blocks all enemy hits. A 5s meter drains while held and refills quickly when released; only running it completely dry locks it briefly.</summary>
 public class Guard : MonoBehaviour
 {
     public const float MaxTime = 5f, MoveMul = 0.55f;
-    const float RegenDelay = 0.3f, Regen = 2.5f, LockRegen = 1.0f, UnlockAt = 1.5f;   // a 1s guard is back in well under a second; running dry = ~1.5s lockout
+    const float RegenDelay = 0.3f, Regen = 2.5f, LockRegen = 1.0f, UnlockAt = 1.5f;
     public static bool Active;
     public static int Blocks, Depletions;      // counters (used by the tutorial)
     public static float Left = MaxTime;        // seconds of guard remaining
@@ -36,7 +35,6 @@ public class Guard : MonoBehaviour
 
     static void Reset() { Active = false; Left = MaxTime; locked = false; idle = 0f; }
 
-    /// <summary>Called by PlayerHealth when a hit lands while guarding.</summary>
     public static void Blocked(Vector2 at)
     {
         Blocks++;
@@ -66,7 +64,7 @@ public class Guard : MonoBehaviour
             var p = GameObject.FindWithTag("Player");
             if (p != null) player = p.transform;
         }
-        bool canUse = GameState.Active && !GameState.Over && player != null;
+        bool canUse = GameState.Active && !GameState.Over && player != null && !CoopDown.MeDown;
         float dt = Time.deltaTime;
 
         bool want = canUse && !locked && (InputHub.Held(KeyCode.E) || TouchControls.GuardHeld) && Left > 0f;
@@ -99,10 +97,11 @@ public class Guard : MonoBehaviour
         float low = Left < 1.2f ? (0.5f + 0.5f * Mathf.Sin(Time.time * 24f)) : 1f;   // flickers when about to drop
         float s = 2.1f * GS.S * (1f + 0.04f * pulse + blockFlash * 0.5f);
         bubble.transform.localScale = Vector3.one * s;
-        bubble.color = new Color(0.4f, 0.8f, 1f, (0.35f + 0.1f * pulse + blockFlash * 1.2f) * low);
+        bool gold = Coop.InRun && !Coop.IsGuest;   // host = gold, guest = blue
+        bubble.color = new Color(gold ? 1f : 0.4f, 0.8f, gold ? 0.25f : 1f, (0.35f + 0.1f * pulse + blockFlash * 1.2f) * low);
         rim.transform.localScale = Vector3.one * 0.62f;
         rim.transform.localRotation = Quaternion.Euler(0, 0, Time.time * 90f);
-        rim.color = new Color(0.7f, 0.95f, 1f, (0.5f + blockFlash * 2f) * low);
+        rim.color = new Color(gold ? 1f : 0.7f, gold ? 0.92f : 0.95f, gold ? 0.55f : 1f, (0.5f + blockFlash * 2f) * low);
         var psr = player.GetComponent<SpriteRenderer>();
         if (psr != null)
         {

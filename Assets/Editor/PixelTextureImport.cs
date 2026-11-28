@@ -1,6 +1,5 @@
 using UnityEditor;
 
-/// <summary>Imports PNGs in Resources/Sprites crisp: point filter, no compression, no mipmaps.</summary>
 public class PixelTextureImport : AssetPostprocessor
 {
     void OnPreprocessTexture()

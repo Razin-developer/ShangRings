@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Code-built particle effects (square pixel sparks that match the pixel-art look).</summary>
 public static class Vfx
 {
     static Material mat;
@@ -86,7 +85,6 @@ public static class Vfx
         return shockSprite;
     }
 
-    /// <summary>Expanding energy ring (the golden shockwave of an impact).</summary>
     public static void Shockwave(Vector2 pos, Color color, float radius = 1f, float duration = 0.35f)
     {
         var go = new GameObject("Shockwave");

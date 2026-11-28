@@ -3,7 +3,6 @@ using UnityEngine;
 
 public enum GameMode { Menu, Playing }
 
-/// <summary>Shared game state for an endless run: mode, pause, score, time, player health.</summary>
 public static class GameState
 {
     public const string TopLayer = "Layer 3";   // sorting layer above the whole map
@@ -19,10 +18,9 @@ public static class GameState
     public static float RunStartedAt;
     public static int RunId;                 // co-op: bumps every time a run starts
 
-    /// <summary>True while the run is actually being played (not in a menu, paused, or dead).</summary>
     public static bool Active { get { return Mode == GameMode.Playing && !Paused && !Over; } }
 
-    public static event Action OnRunStart;      // a new run begins (player respawns at the entrance)
+    public static event Action OnRunStart;
     public static event Action OnReturnToMenu;  // back to the main menu
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -68,13 +66,12 @@ public static class GameState
     public static void SetPaused(bool pause)
     {
         if (Mode != GameMode.Playing) return;
-        if (Coop.InRun) { Paused = false; Time.timeScale = 1f; AudioListener.pause = false; return; }   // co-op never freezes the world: your partner is still playing
+        if (Coop.InRun) { Paused = false; Time.timeScale = 1f; AudioListener.pause = false; return; }
         Paused = pause;
         Time.timeScale = pause ? 0f : 1f;
         AudioListener.pause = pause;
     }
 
-    /// <summary>Co-op guest: the host's team died.</summary>
     public static void RemoteOver()
     {
         if (Over) return;

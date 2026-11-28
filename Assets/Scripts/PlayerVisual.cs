@@ -1,14 +1,10 @@
 using UnityEngine;
 
-/// <summary>
-/// Drives the player's hero sprite: 3 costumes, 4-direction walk cycle, throw wind-up/release poses,
-/// footstep dust, a golden rings aura, the entrance beam and the death animation.
-/// </summary>
 public class PlayerVisual : MonoBehaviour
 {
     public static PlayerVisual Instance;
     const int CellW = 40, CellH = 44;
-    Sprite[][] sets = new Sprite[3][];   // 0 = S (down), 1 = N (up), 2 = E (right; flipped for left)
+    Sprite[][] sets = new Sprite[3][];
     int builtCostume = -1;
     SpriteRenderer sr, auraSr;
     Animator anim;
@@ -72,7 +68,7 @@ public class PlayerVisual : MonoBehaviour
     void OnRunStart()
     {
         ClearCorpse();
-        Fx.Beam(transform.position, new Color(1f, 0.85f, 0.4f));   // you descend in a column of golden light
+        Fx.Beam(transform.position, new Color(1f, 0.85f, 0.4f));
     }
 
     void DoThrow(Vector2 dir)
@@ -133,13 +129,12 @@ public class PlayerVisual : MonoBehaviour
 
         float out01 = Mathf.Clamp01(TenRing.OutCount / 3f);
         float pulse = 0.75f + 0.25f * Mathf.Sin(Time.time * 9f);
-        auraSr.color = new Color(1f, 0.6f, 0.15f, GameState.Mode == GameMode.Playing ? 0.12f + 0.35f * out01 * pulse : 0f);
+        auraSr.color = new Color(Coop.IsGuest ? 0.3f : 1f, Coop.IsGuest ? 0.6f : 0.6f, Coop.IsGuest ? 1f : 0.15f, GameState.Mode == GameMode.Playing ? 0.12f + 0.35f * out01 * pulse : 0f);
         auraSr.sortingLayerID = sr.sortingLayerID;
         auraSr.sortingOrder = sr.sortingOrder - 2;
     }
 }
 
-/// <summary>The fallen hero: hops back, topples sideways, dust puffs.</summary>
 public class CorpseFx : MonoBehaviour
 {
     public float fallDir = -1f;

@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>The CO-OP page: connect, create / join a room by code, friends list, invites.</summary>
 public partial class GameUI
 {
     string coopCode = "", coopFriend = "";
@@ -13,7 +12,6 @@ public partial class GameUI
             Coop.PendingStart = false;
             StartTransit("CO-OP RUN", Coop.BeginRun);
         }
-        // after a co-op round, go back to the lobby while you are still in the room
         if (Coop.WantLobby && page == Page.Main && GameState.Mode == GameMode.Menu) { page = Page.Coop; Coop.WantLobby = false; }
         else if (Coop.WantLobby && GameState.Mode == GameMode.Menu && page != Page.Main && page != Page.Coop) Coop.WantLobby = false;
     }
@@ -51,7 +49,6 @@ public partial class GameUI
         float lx = r.x + 30, lw = 400, rx = r.x + 470, rw = 400;
         Color blue = new Color(0.45f, 0.75f, 1f);
 
-        // ---------------------------------------------------------------- left: connection + room
         if (Net.State != AccountState.LoggedIn)
         {
             Text(new Rect(lx, r.y + 130, lw, 60), "SIGN IN TO AN ONLINE ACCOUNT TO PLAY CO-OP.", label, new Color(1f, 0.7f, 0.3f), TextAnchor.MiddleLeft, 12);
@@ -78,7 +75,7 @@ public partial class GameUI
         }
         else
         {
-            Coop.LobbyVisible = true;     // tells the server this player is standing in the lobby
+            Coop.LobbyVisible = true;
             Text(new Rect(lx, r.y + 92, lw, 22), "ROOM CODE", small, new Color(1, 1, 1, 0.6f));
             Text(new Rect(lx, r.y + 112, lw, 70), Coop.RoomCode, title, Gold, TextAnchor.MiddleLeft, 56);
             for (int i = 0; i < 2; i++)
@@ -106,7 +103,6 @@ public partial class GameUI
             Text(new Rect(lx, r.y + 464, lw, 40), "SHARE THE CODE OR INVITE A FRIEND FROM THE LIST", small, new Color(1, 1, 1, 0.4f));
         }
 
-        // ---------------------------------------------------------------- right: friends
         Text(new Rect(rx, r.y + 92, rw, 28), "FRIENDS", label, Color.white, TextAnchor.MiddleLeft, 14);
         bool online = Coop.Conn == CoopConn.Online;
         GUI.enabled = online;
@@ -157,7 +153,6 @@ public partial class GameUI
         if (Coop.Sent.Count > 0)
             Text(new Rect(rx, r.y + 452, rw, 20), "REQUEST SENT TO: " + string.Join(", ", Coop.Sent.ToArray()).ToUpper(), small, new Color(1, 1, 1, 0.4f));
 
-        // ---------------------------------------------------------------- footer
         if (Coop.Err.Length > 0) Text(new Rect(r.x + 20, r.y + r.height - 108, r.width - 40, 24), Coop.Err.ToUpper(), small, new Color(1f, 0.45f, 0.4f), TextAnchor.MiddleCenter);
         else if (Coop.Info.Length > 0) Text(new Rect(r.x + 20, r.y + r.height - 108, r.width - 40, 24), Coop.Info, small, new Color(0.6f, 1f, 0.6f), TextAnchor.MiddleCenter);
         if (Coop.Conn == CoopConn.Online && Button(new Rect(r.x + 30, r.y + r.height - 66, 200, 46), "DISCONNECT", btnSmall)) Coop.Disconnect();

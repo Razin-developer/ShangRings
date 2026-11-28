@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Original, code-synthesised score for the story (drone, heartbeat, wind, warm pad, plucks, booms). No audio files, no licences.</summary>
 public class CineAudio : MonoBehaviour
 {
     const int SR = 44100;
@@ -76,7 +75,6 @@ public class CineAudio : MonoBehaviour
         s.PlayOneShot(cache[k], vol * Master);
     }
 
-    // ------------------------------------------------------------------ synthesis
     static AudioClip Build(string name, float secs, Func<float, float> f, float peakTo)
     {
         int n = Mathf.RoundToInt(secs * SR);

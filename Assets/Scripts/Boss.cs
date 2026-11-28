@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>THE HOLLOW KING: a hand-built pixel-art boss (drawn in code, 4 animation frames, no external art).</summary>
 public static class BossArt
 {
     const int N = 64;
@@ -70,7 +69,6 @@ public static class BossArt
         Color32 bone = C(224, 214, 178), capeA = C(110, 22, 58), capeB = C(78, 14, 44), boot = C(74, 69, 96);
         Color32 glow = pulse ? C(140, 255, 255) : C(70, 220, 240);
 
-        // cape (behind everything), with fold stripes and a swaying hem
         for (int y = 6; y <= 46 + b; y++)
         {
             float k = (46 + b - y) / 40f;
@@ -91,7 +89,6 @@ public static class BossArt
         EllM(10, 15 + b, 6, 6, stone);
         for (int i = 0; i < 3; i++) { Set(7 + i * 2, 11 + b, dark); Set(56 - i * 2, 11 + b, dark); }   // knuckles
 
-        // torso, belt, and the rune ring on the chest (the ring is the game's whole theme)
         Ell(32, 28 + b, 15, 16, armor);
         Box(18, 16 + b, 45, 19 + b, gold); Box(18, 19 + b, 45, 19 + b, goldHi);
         Ell(32, 17.5f + b, 3.5f, 3.5f, C(210, 40, 70));
@@ -130,7 +127,6 @@ public static class BossArt
         Tri(35, 58 + b, 37, 62, 39, 58 + b, gold);
         Box(31, 56 + b, 32, 57 + b, C(230, 40, 70));
 
-        // 1px dark outline around the whole silhouette
         var o = new Color32[buf.Length];
         System.Array.Copy(buf, o, buf.Length);
         Color32 line = C(14, 8, 24);
@@ -147,7 +143,6 @@ public static class BossArt
     }
 }
 
-/// <summary>Spawns THE HOLLOW KING every 3 minutes, draws its health bar, and rewards the kill.</summary>
 public class BossDirector : MonoBehaviour
 {
     const float Every = 180f;

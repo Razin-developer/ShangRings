@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// All UI for REBOUND RUMBLE (IMGUI, auto-installed): sign-in, main menu, leaderboard, settings, controls (Tab),
-/// pause (Esc), the death screen, and the in-game HUD.
-/// </summary>
 public partial class GameUI : MonoBehaviour
 {
     enum Page { None, Splash, Loading, Story, Auth, Main, Leaderboard, Settings, Controls, Pause, GameOver, Coop }
@@ -89,7 +85,6 @@ public partial class GameUI : MonoBehaviour
         return -1;
     }
 
-    // ------------------------------------------------------------------ styles
     void EnsureStyles()
     {
         if (label != null) return;
@@ -144,7 +139,6 @@ public partial class GameUI : MonoBehaviour
         var oc = st.normal.textColor; var oa = st.alignment; var os = st.fontSize;
         st.alignment = a; if (size > 0) st.fontSize = size;
         var hv = st.hover.textColor; var ac = st.active.textColor;
-        // drop shadow only on big text: on small pixel text the offset copy smears the letters and makes them unreadable
         int fs = st.fontSize;
         if (fs >= 15)
         {
@@ -157,8 +151,6 @@ public partial class GameUI : MonoBehaviour
         st.normal.textColor = oc; st.alignment = oa; st.fontSize = os; st.hover.textColor = hv; st.active.textColor = ac;
     }
 
-    // IMGUI draws a label with its HOVER colour while the mouse is over its rectangle, so text faded to alpha 0
-    // (the splash "RAZIN") popped back into view on hover. Every state of a text style now uses the same colour.
     void NoHover(GUIStyle st)
     {
         if (st == null) return;
@@ -174,7 +166,6 @@ public partial class GameUI : MonoBehaviour
         return click;
     }
 
-    // text input: normal IMGUI fields, but on phone browsers (no IMGUI keyboard) a button that opens the browser prompt
     string Field(Rect r, string val, int max, bool secret, string title)
     {
         if (!WebBridge.IsMobileWeb)
@@ -188,7 +179,6 @@ public partial class GameUI : MonoBehaviour
         return val;
     }
 
-    // ------------------------------------------------------------------ OnGUI
     void OnGUI()
     {
         EnsureStyles();
@@ -219,7 +209,6 @@ public partial class GameUI : MonoBehaviour
         DrawTransit(W, H);
     }
 
-    // ------------------------------------------------------------------ HUD
     void DrawHud(float W, float H)
     {
         Camera cam = Camera.main;
@@ -256,7 +245,6 @@ public partial class GameUI : MonoBehaviour
         if (page == Page.None && !GameState.Over && Button(new Rect(W - 104, 68, 90, 28), "MENU", btnSmall)) Pause();
         if (page == Page.None && !GameState.Over && Button(new Rect(W - 104, 100, 90, 28), GameSettings.Muted ? "UNMUTE" : "MUTE", btnSmall)) GameSettings.ToggleMute();
 
-
         // rings (the real ring sprite)
         int ready = TenRing.ReadyCount;
         Text(new Rect(18, H - 96, 420, 20), "RINGS " + ready + "/" + TenRing.Total, small, Gold);
@@ -286,7 +274,6 @@ public partial class GameUI : MonoBehaviour
             Rect(new Rect(gx + 41, gy + 21, 242 * Mathf.Clamp01(gk), 6), Guard.Ready ? new Color(0.45f, 0.85f, 1f) : new Color(0.8f, 0.45f, 0.1f));
         }
 
-        // ring dash + ring flight meters (same style as the guard)
         {
             float ax = W - 300;
             float dk = Abilities.DashCooldownLeft <= 0f ? 1f : 1f - Abilities.DashCooldownLeft / Abilities.DashCooldown;
@@ -319,6 +306,7 @@ public partial class GameUI : MonoBehaviour
         }
 
         DrawChestHud(W, H);
+        DrawDownHud(W, H);
 
         // exit direction
         if (PortalArrow.Distance > 0f)
@@ -336,7 +324,6 @@ public partial class GameUI : MonoBehaviour
     void Dim(float W, float H, float a) { Rect(new Rect(0, 0, W, H), new Color(0.02f, 0.01f, 0.05f, a)); }
     Rect Center(float W, float H, float w, float h) { return new Rect((W - w) / 2, (H - h) / 2, w, h); }
 
-    // ------------------------------------------------------------------ sign in
     static string Clean(string s)
     {
         var sb = new System.Text.StringBuilder();
@@ -347,7 +334,7 @@ public partial class GameUI : MonoBehaviour
     void DrawAuth(float W, float H)
     {
         Dim(W, H, 0.55f);
-        Text(new Rect(0, 60, W, 70), "REBOUND RUMBLE", title, Gold, TextAnchor.MiddleCenter, 48);
+        Text(new Rect(0, 60, W, 70), "SHANG-RINGS", title, Gold, TextAnchor.MiddleCenter, 48);
         Rect r = Center(W, H, 540, 400); r.y += 40;
         GUI.Box(r, "", box);
         Text(new Rect(r.x, r.y + 14, r.width, 34), "SIGN IN OR CREATE ACCOUNT", label, Color.white, TextAnchor.MiddleCenter, 14);
@@ -364,11 +351,10 @@ public partial class GameUI : MonoBehaviour
         Text(new Rect(r.x + 20, r.y + 364, r.width - 40, 22), "NO E-MAIL NEEDED. OFFLINE SCORES SYNC WHEN YOU LOG IN.", small, new Color(1, 1, 1, 0.4f), TextAnchor.MiddleCenter);
     }
 
-    // ------------------------------------------------------------------ main menu
     void DrawMain(float W, float H)
     {
         Dim(W, H, 0.35f);
-        Text(new Rect(0, 70, W, 70), "REBOUND RUMBLE", title, Gold, TextAnchor.MiddleCenter, 54);
+        Text(new Rect(0, 70, W, 70), "SHANG-RINGS", title, Gold, TextAnchor.MiddleCenter, 54);
         Text(new Rect(0, 135, W, 30), "THE RINGS  -  ENDLESS", label, new Color(1f, 0.55f, 0.15f), TextAnchor.MiddleCenter, 14);
         Text(new Rect(0, 170, W, 26), "BEST SCORE  " + Leaderboard.Best, label, Gold, TextAnchor.MiddleCenter, 16);
         if (Button(new Rect(W - 130, 16, 110, 34), GameSettings.Muted ? "UNMUTE (M)" : "MUTE (M)", btnSmall)) GameSettings.ToggleMute();
@@ -397,8 +383,7 @@ public partial class GameUI : MonoBehaviour
         { Net.Logout(); page = Page.Auth; pass = ""; }
     }
 
-    // ------------------------------------------------------------------ leaderboard
-    int lbTab; Vector2 lbScroll;      // 0 = HIGH SCORE (best single run), 1 = TOTAL SCORE (all runs added up)
+    int lbTab; Vector2 lbScroll;
 
     bool Tab(Rect r, string text, bool active)
     {
@@ -475,7 +460,6 @@ public partial class GameUI : MonoBehaviour
                 GUI.EndScrollView();
             }
         }
-        // fixed bar: your own standing (saved on the device, so it is still here offline)
         if (Net.State == AccountState.LoggedIn)
         {
             float by2 = r.y + 490;
@@ -506,7 +490,6 @@ public partial class GameUI : MonoBehaviour
         Text(new Rect(r.x + 470, y, 130, 28), right, label, c, TextAnchor.MiddleRight);
     }
 
-    // ------------------------------------------------------------------ settings
     void DrawSettings(float W, float H)
     {
         Dim(W, H, 0.75f);
@@ -581,7 +564,6 @@ public partial class GameUI : MonoBehaviour
             Text(new Rect(cr.x, cr.y + 176, cr.width, 24), names[i], small, sel ? Gold : Color.white, TextAnchor.MiddleCenter);
             if (Button(new Rect(cr.x + 25, cr.y + 204, cr.width - 50, 34), sel ? "EQUIPPED" : "EQUIP", btnSmall)) { GameSettings.Costume = i; GameSettings.Save(); }
         }
-        // suit colour (tint over the costume): shown to your co-op partner too
         for (int v = 0; v < Suits.Variants; v++)
         {
             var sw = new Rect(x + 450 + v * 58, y + 298, 50, 34);
@@ -632,7 +614,6 @@ public partial class GameUI : MonoBehaviour
         return idx;
     }
 
-    // ------------------------------------------------------------------ controls / pause
     void DrawControls(float W, float H)
     {
         Dim(W, H, 0.7f);
@@ -677,7 +658,6 @@ public partial class GameUI : MonoBehaviour
         if (Button(new Rect(bx, by + 256, 340, 52), "MAIN MENU (SAVE SCORE)")) GameState.ReturnToMenu(true);
     }
 
-    // ------------------------------------------------------------------ death
     void DrawDeathFade(float W, float H)
     {
         float t = Time.unscaledTime - overAt;
@@ -714,7 +694,6 @@ public partial class GameUI : MonoBehaviour
         float bx = W / 2 - 160, by = 396;
         if (Coop.InRun)
         {
-            // co-op: nobody restarts from here - both players go back to the lobby, and the host starts the next run from there
             Text(new Rect(bx - 60, by - 6, 440, 22), "BOTH PLAYERS RETURN TO THE LOBBY", small, new Color(0.5f, 0.75f, 1f, c), TextAnchor.MiddleCenter);
             if (Button(new Rect(bx, by + 24, 320, 56), "BACK TO LOBBY")) GameState.ReturnToMenu(false);
             return;
@@ -723,7 +702,6 @@ public partial class GameUI : MonoBehaviour
         if (Button(new Rect(bx, by + 66, 320, 52), "MAIN MENU")) GameState.ReturnToMenu(false);
     }
 
-    // ======================================================================== flow: splash / loading / story / transitions
     Page lastPage = (Page)(-1);
     float pageStart, shownProgress, storyT;
     int storyIdx;
@@ -781,7 +759,6 @@ public partial class GameUI : MonoBehaviour
         }
         else if (page == Page.Story)
         {
-            // the Cinematic component runs the story and calls FinishStory when it ends or is skipped
         }
 
         if (tPhase != 0)
@@ -825,7 +802,7 @@ public partial class GameUI : MonoBehaviour
         float a2 = Mathf.Clamp01((t - 2.9f) / 0.7f);
         if (a2 > 0f)
         {
-            Text(new Rect(0, H / 2 - 60, W, 80), "REBOUND RUMBLE", title, new Color(Gold.r, Gold.g, Gold.b, a2), TextAnchor.MiddleCenter, 54);
+            Text(new Rect(0, H / 2 - 60, W, 80), "SHANG-RINGS", title, new Color(Gold.r, Gold.g, Gold.b, a2), TextAnchor.MiddleCenter, 54);
             Text(new Rect(0, H / 2 + 20, W, 30), "THE RINGS", label, new Color(1f, 0.55f, 0.15f, a2), TextAnchor.MiddleCenter, 14);
         }
         Text(new Rect(0, H - 40, W, 22), "CLICK TO SKIP", small, new Color(1, 1, 1, 0.3f), TextAnchor.MiddleCenter);
@@ -843,7 +820,7 @@ public partial class GameUI : MonoBehaviour
         Text(new Rect(60, H - 90, W - 120, 24), Flow.Tips[Mathf.FloorToInt(t / 2.6f) % Flow.Tips.Length], small, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleCenter);
     }
 
-    void DrawStory(float W, float H) { }   // the cinematic draws itself (Cinematic.cs)
+    void DrawStory(float W, float H) { }
 
     void DrawTransit(float W, float H)
     {

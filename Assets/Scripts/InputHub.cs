@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// One place for keyboard + mouse input. Reads Unity's GUI events (which work reliably in the Game view)
-/// AND the legacy Input Manager, so controls work either way.
-/// </summary>
 [DefaultExecutionOrder(-1000)]
 public class InputHub : MonoBehaviour
 {

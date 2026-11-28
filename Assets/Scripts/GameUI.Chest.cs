@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>HUD for the kill chest: banner, progress line and the yellow "!" marker that points to the chest from the screen edge.</summary>
 public partial class GameUI
 {
     static Texture2D chestDisc;
@@ -34,11 +33,10 @@ public partial class GameUI
     void DrawChestHud(float W, float H)
     {
         var rc = RewardChest.Instance;
-        if (rc == null || Tutorial.Active || Coop.IsGuest || GameState.Over || page != Page.None) return;
+        if (rc == null || Tutorial.Active || GameState.Over || page != Page.None) return;
         int pend = RewardChest.Pending;
         float t = Time.unscaledTime;
 
-        // ---- progress line (bottom centre, above the exit line)
         if (pend > 0)
             Text(new Rect(W / 2 - 300, H - 76, 600, 20), "REWARDS WAITING IN THE CHEST  x" + pend, small, new Color(1f, 0.9f, 0.3f, 0.7f + 0.3f * Mathf.Sin(t * 8f)), TextAnchor.MiddleCenter);
         else
@@ -63,7 +61,6 @@ public partial class GameUI
             Text(new Rect(0, H * 0.16f + 44, W, 22), RewardChest.BannerSub, label, new Color(1f, 1f, 1f, a * 0.9f), TextAnchor.MiddleCenter, 11);
         }
 
-        // ---- the "!" marker: over the chest when it is visible, on the screen edge pointing towards it when it is not
         if (pend <= 0) return;
         Camera cam = Camera.main; if (cam == null) return;
         Vector3 sp = cam.WorldToScreenPoint(new Vector3(rc.MarkerPos.x, rc.MarkerPos.y, 0f));

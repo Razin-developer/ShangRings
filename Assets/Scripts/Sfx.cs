@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Sound-effect player with a pool of AudioSources, plus a UI source that keeps working while paused.</summary>
 public static class Sfx
 {
     const int PoolSize = 10;
@@ -42,7 +41,6 @@ public static class Sfx
         s.Play();
     }
 
-    /// <summary>Menu / interface sounds (not affected by pausing).</summary>
     public static void PlayUI(string name, float volume = 0.6f, float pitch = 1f)
     {
         AudioClip clip = GameAssets.Clip(name);

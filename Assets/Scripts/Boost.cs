@@ -2,7 +2,6 @@ using UnityEngine;
 
 public enum BoostKind { Speed, Power, Rapid, Storm, Aegis }
 
-/// <summary>Timed power-ups. Other scripts only read the multipliers below.</summary>
 public static class Boosts
 {
     public const float Duration = 15f, AegisDuration = 8f;
@@ -59,10 +58,6 @@ public static class Boosts
     }
 }
 
-/// <summary>
-/// Difficulty that scales with kills (smooth, works at any kill rate) plus the recurring FRENZY:
-/// every 5:30 of survival, all enemies get 2x speed and 2x damage for 30 seconds.
-/// </summary>
 public static class Difficulty
 {
     public const float FrenzyEvery = 330f, FrenzyLength = 30f, FrenzyWarn = 6f;
@@ -74,10 +69,8 @@ public static class Difficulty
     public static bool Warning { get { return !Tutorial.Active && !Frenzy && Rt > 0f && UntilFrenzy <= FrenzyWarn; } }
     public static int FrenzyCount { get { return Mathf.FloorToInt(Rt / FrenzyEvery); } }
 
-    /// <summary>Threat level shown in the HUD: grows with kills.</summary>
     public static int Threat { get { return 1 + GameState.Kills / 10; } }
 
-    // Kill-based scaling: smooth and capped, so 10 kills/min or 300 kills/min both stay playable.
     public static float KillHp { get { return 1f + Mathf.Min(3f, GameState.Kills * 0.02f); } }
     public static float KillSpeed { get { return 1f + Mathf.Min(0.45f, GameState.Kills * 0.004f); } }
     public static float KillSpawnRate { get { return 1f + Mathf.Min(1.2f, GameState.Kills * 0.01f); } }
@@ -87,7 +80,6 @@ public static class Difficulty
     public static float SpawnRate { get { return KillSpawnRate * (Frenzy ? 1.6f : 1f); } }
 }
 
-/// <summary>Spawns one rare pickup at a time (45s after the last was taken), runs the boost HUD and the frenzy banner.</summary>
 public class BoostDirector : MonoBehaviour
 {
     const float FirstAt = 25f, Gap = 45f, Lifetime = 60f, ExpireGap = 20f;
@@ -194,14 +186,13 @@ public class BoostDirector : MonoBehaviour
         FloatingText.Add((Vector2)player.position + Vector2.up * 1.1f, Boosts.Name(pickKind), c, 20, 1.4f);
         Show(Boosts.Name(pickKind), Boosts.Blurb(pickKind), c, 2.2f);
         Destroy(pickup); pickup = null;
-        nextAt = GameState.RunTime + Gap;      // the next one comes 45s after this one was taken
+        nextAt = GameState.RunTime + Gap;
     }
 
     public static void Announce(string a, string b, Color c, float secs) { if (inst != null) inst.Show(a, b, c, secs); }
 
     void Show(string a, string b, Color c, float secs) { toastTitle = a; toastSub = b; toastCol = c; toast = Time.unscaledTime + secs; Coop.SendAnnounce(a, b, c, secs); }
 
-    /// <summary>Co-op snapshot: the pickup as "kind,x,y,layer" (or "-").</summary>
     public static string Snap()
     {
         if (inst == null || inst.pickup == null) return "-";
@@ -209,7 +200,6 @@ public class BoostDirector : MonoBehaviour
         return (int)inst.pickKind + "," + p.x.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "," + p.y.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture) + "," + (inst.pickLayer >= 20 ? inst.pickLayer - 20 : 0);
     }
 
-    // ------------------------------------------------------------------ HUD
     void Draw(Rect r, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, pix); GUI.color = o; }
     void Txt(Rect r, string s, int size, Color c, TextAnchor a)
     {
@@ -227,7 +217,6 @@ public class BoostDirector : MonoBehaviour
         Matrix4x4 m = GUI.matrix; GUI.matrix = Matrix4x4.Scale(new Vector3(sc, sc, 1f));
         float W = Screen.width / sc, H = Screen.height / sc;
 
-        // frenzy: red pulse over the whole screen + banner
         if (Difficulty.Frenzy)
         {
             float p = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6f);
@@ -244,7 +233,6 @@ public class BoostDirector : MonoBehaviour
         int nf = Mathf.CeilToInt(Difficulty.UntilFrenzy);
         Txt(new Rect(W / 2 - 200, 42, 400, 20), "THREAT " + Difficulty.Threat + "   |   FRENZY " + (nf / 60) + ":" + (nf % 60).ToString("00"), 11, new Color(1f, 1f, 1f, 0.6f), TextAnchor.MiddleCenter);
 
-        // active boost bars (top-left, under the hearts)
         float y = 56;
         for (int i = 0; i < 5; i++)
         {

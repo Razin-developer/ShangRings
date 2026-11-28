@@ -1,7 +1,7 @@
 {
   "name": "rebound-rumble-multiplayer",
   "version": "1.0.0",
-  "description": "Co-op relay + friends + presence for REBOUND RUMBLE (WebSocket)",
+  "description": "Co-op relay + friends + presence for SHANG-RINGS (WebSocket)",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",

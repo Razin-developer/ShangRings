@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Tiny software painter used to draw the story's silhouette art at runtime (no image files needed).</summary>
 public class Cv
 {
     public readonly int w, h;
@@ -99,7 +98,6 @@ public class Cv
         return Mathf.Lerp(Hash(i), Hash(i + 1), f);
     }
 
-    /// <summary>Fill everything below a jagged ridge line (mountains, hills, grass tops).</summary>
     public Cv Ridge(float baseY, float amp, float freq, int seed, Color c)
     {
         for (int x = 0; x < w; x++)
@@ -146,10 +144,8 @@ public class Cv
     }
 }
 
-/// <summary>Silhouette shapes for the story: people, soldiers, bats, towns, hands, cradle, map.</summary>
 public static class Art
 {
-    // arm angle in degrees: 0 = hanging down, 90 = straight out, 180 = straight up
     static void Arm(Cv c, float sx, float sy, float side, float deg, float h, Color col)
     {
         float r = deg * Mathf.Deg2Rad;
@@ -212,7 +208,6 @@ public static class Art
         c.Box(cx + span * 0.015f, cy + span * 0.125f, cx + span * 0.04f, cy + span * 0.145f, eye);
     }
 
-    /// <summary>Row of buildings (towers, roofs). `lit` = chance a window glows.</summary>
     public static void City(Cv c, int seed, Color col, float minH, float maxH, Color window, float lit)
     {
         float x = 0f; int i = 0;
@@ -253,8 +248,7 @@ public static class Art
         }
     }
 
-    // ---------------------------------------------------------- hands (palm up, fingers pointing up)
-    public static readonly Vector2[] FingerPts = new Vector2[5];   // ring spots (canvas pixels) for the last hand drawn, 4 fingers + thumb
+    public static readonly Vector2[] FingerPts = new Vector2[5];
 
     public static void Hand(Cv c, float cx, float cy, float s, Color skin, bool mirror, bool aged)
     {
@@ -297,9 +291,8 @@ public static class Art
         c.Line(cx - w * 0.55f, by - 1f, cx + w * 0.55f, by - 1f, w * 0.04f, wood);
     }
 
-    // ---------------------------------------------------------- map
     static readonly float[] Land =
-    {   // cx, cy, r (fractions of the map), repeated clusters
+    {
         0.18f,0.62f,0.13f, 0.12f,0.5f,0.09f, 0.24f,0.74f,0.08f, 0.22f,0.45f,0.08f, 0.16f,0.3f,0.07f,
         0.45f,0.6f,0.1f, 0.5f,0.72f,0.08f, 0.42f,0.45f,0.08f, 0.5f,0.32f,0.09f, 0.46f,0.18f,0.06f,
         0.72f,0.62f,0.12f, 0.8f,0.5f,0.09f, 0.66f,0.72f,0.07f, 0.74f,0.42f,0.08f, 0.86f,0.7f,0.07f,

@@ -1,14 +1,9 @@
 using UnityEngine;
 
-/// <summary>
-/// Added to the Main Camera. Slowly pans over the map behind the main menu, and adds screen shake in play.
-/// The Cainos CameraFollow keeps doing the normal follow while playing.
-/// </summary>
 [DefaultExecutionOrder(-100)]
 public class CameraRig : MonoBehaviour
 {
     static CameraRig instance;
-    /// <summary>Sea battle: the camera follows the ship faster and zooms out.</summary>
     public static bool NavalCam;
     static float zoomTarget = 1f, zoomCur = 1f;
     float baseLerp = 1f;
@@ -42,7 +37,6 @@ public class CameraRig : MonoBehaviour
     float baseSize;
     Camera camRef;
 
-    // keep at least ~8 world units visible horizontally so tall/narrow screens (phones in portrait, odd windows) still see around the player
     void FitAspect()
     {
         if (camRef == null) camRef = GetComponent<Camera>();
@@ -56,8 +50,6 @@ public class CameraRig : MonoBehaviour
         instance = this;
         var cam = GetComponent<Camera>();
         if (cam != null && cam.orthographic) { cam.orthographicSize *= GS.S; baseSize = cam.orthographicSize; }
-        // The scene's camera background has alpha 0: native builds show it grey, but a WebGL canvas treats it as TRANSPARENT
-        // and the page behind it (white) shows through everywhere the map has no tiles. Make it opaque.
         if (cam != null) { cam.clearFlags = CameraClearFlags.SolidColor; cam.backgroundColor = new Color(0.06f, 0.05f, 0.1f, 1f); }
         follow = GetComponent<Cainos.PixelArtTopDown_Basic.CameraFollow>();
         if (follow != null) baseLerp = follow.lerpSpeed;
@@ -80,7 +72,7 @@ public class CameraRig : MonoBehaviour
     {
         if (follow != null) follow.lerpSpeed = NavalCam ? 6f : baseLerp;
         zoomCur = Mathf.MoveTowards(zoomCur, zoomTarget, Time.unscaledDeltaTime * 2.5f);
-        transform.position -= shakeOffset; // undo last frame's shake before the follow script moves us
+        transform.position -= shakeOffset;
         shakeOffset = Vector3.zero;
 
         if (GameState.Mode == GameMode.Menu)

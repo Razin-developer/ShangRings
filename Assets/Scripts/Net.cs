@@ -19,13 +19,8 @@ using UnityEngine.Networking;
 
 public enum AccountState { LoggedOut, LoggedIn, Offline }
 
-/// <summary>
-/// Account + score sync. Username/password only (no e-mail). Works offline: scores are queued on this
-/// device and uploaded as soon as you are logged in and the server is reachable. Works in WebGL (itch.io).
-/// </summary>
 public class Net : MonoBehaviour
 {
-    // Change this to your deployed API (https required for itch.io). Players can also edit it in Settings > ACCOUNT.
     public const string DefaultUrl = "https://rebound-rumble-api.vercel.app";
 
     static Net I;
@@ -37,12 +32,12 @@ public class Net : MonoBehaviour
     public static List<BoardEntry> Board = new List<BoardEntry>();
     public static List<BoardEntry> Totals = new List<BoardEntry>();
     public static MyStats Me = new MyStats();
-    public static bool BoardCached;      // showing the last saved copy because the server could not be reached
+    public static bool BoardCached;
     public static List<BoardEntry> MyRuns = new List<BoardEntry>();
     public static bool BoardLoaded, BoardLoading;
     static PendingList pending = new PendingList();
     static bool syncing, boardAgain;
-    static float syncStart, boardStart;      // watchdogs: a flag stuck 'true' must never block uploads for good
+    static float syncStart, boardStart;
     static string baseUrl = DefaultUrl;
 
     public static int PendingCount { get { return pending.items.Count; } }
@@ -66,7 +61,7 @@ public class Net : MonoBehaviour
     static void Load()
     {
         loaded = true;
-        baseUrl = DefaultUrl; PlayerPrefs.DeleteKey("rr_server");   // the server address is fixed (not editable in the game)
+        baseUrl = DefaultUrl; PlayerPrefs.DeleteKey("rr_server");
         Token = PlayerPrefs.GetString("rr_token", "");
         User = PlayerPrefs.GetString("rr_user", "");
         State = (Token.Length > 0 && User.Length > 0) ? AccountState.LoggedIn : AccountState.LoggedOut;
@@ -79,7 +74,6 @@ public class Net : MonoBehaviour
 
     static void SavePending() { PlayerPrefs.SetString("rr_pending", JsonUtility.ToJson(pending)); PlayerPrefs.Save(); }
 
-    // closing the game (or hiding the tab / app on a phone) in the middle of a run still banks that run's score
     int savedScore = -1; float savedRun = -1f;
     void SaveRun()
     {
@@ -113,7 +107,6 @@ public class Net : MonoBehaviour
         PlayerPrefs.SetString("rr_server", url); PlayerPrefs.Save();
     }
 
-    // ------------------------------------------------------------ account
     public static void Register(string u, string p) { Auth("/api/register", u, p); }
     public static void Login(string u, string p) { Auth("/api/login", u, p); }
 
@@ -161,7 +154,6 @@ public class Net : MonoBehaviour
         Say("", false);
     }
 
-    // ------------------------------------------------------------ scores
     public static void QueueScore(int score, int seconds, int kills)
     {
         if (score <= 0) return;
@@ -208,7 +200,6 @@ public class Net : MonoBehaviour
         }
         else if (code == 0) { SyncMsg = "OFFLINE - WILL RETRY (" + pending.items.Count + " WAITING)"; SyncErr = true; }
         else { SyncMsg = "SERVER ERROR " + code + " - WILL RETRY"; SyncErr = true; Debug.LogWarning("[Net] score sync failed: " + code + " " + body); }
-        // code == 0 (offline) or 5xx: keep the queue and try again later
     }
 
     public static void FetchMine() { if (I != null && State == AccountState.LoggedIn) I.StartCoroutine(I.MineRoutine()); }
@@ -223,11 +214,10 @@ public class Net : MonoBehaviour
             if (req.result != UnityWebRequest.Result.Success) yield break;
             MineReply r = null;
             try { r = JsonUtility.FromJson<MineReply>(req.downloadHandler.text); } catch (Exception) { }
-            if (r != null) Leaderboard.RaiseBest(r.best);      // best score follows the account across devices
+            if (r != null) Leaderboard.RaiseBest(r.best);
         }
     }
 
-    // last good leaderboard is kept on the device and shown when the server cannot be reached
     static void SaveBoard()
     {
         try { PlayerPrefs.SetString("rr_board", JsonUtility.ToJson(new BoardCache { user = User, entries = Board, totals = Totals, me = Me })); PlayerPrefs.Save(); } catch (Exception) { }
@@ -272,7 +262,6 @@ public class Net : MonoBehaviour
         if (boardAgain) { boardAgain = false; FetchBoard(); }
     }
 
-    // ------------------------------------------------------------ http
     IEnumerator Post(string path, string json, string token, Action<long, string> done)
     {
         using (var req = new UnityWebRequest(baseUrl + path, "POST"))

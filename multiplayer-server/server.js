@@ -1,4 +1,4 @@
-// REBOUND RUMBLE multiplayer server.
+// SHANG-RINGS multiplayer server.
 //   * WebSocket (wss on Render) - works from the itch.io web build, Windows/Mac builds and phones
 //   * 2-player co-op rooms with a short join code; the HOST'S game is the authority, this server just relays
 //   * friends (add / accept / remove / online status / invite) stored in the SAME MongoDB as the account API

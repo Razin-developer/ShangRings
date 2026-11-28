@@ -1,13 +1,11 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Loads fonts / sounds from Assets/Resources so nothing has to be wired up in the scene.</summary>
 public static class GameAssets
 {
     static Font font;
     static readonly Dictionary<string, AudioClip> clips = new Dictionary<string, AudioClip>();
 
-    // Assets/Resources/Fonts/PressStart2P-Regular.ttf  (SIL Open Font License)
     public static Font PixelFont
     {
         get
@@ -23,7 +21,6 @@ public static class GameAssets
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { font = null; clips.Clear(); sheets.Clear(); white = null; glowSprite = null; }
 
-    /// <summary>Slices Assets/Resources/Sprites/{name}.png into `count` square frames laid out left to right.</summary>
     public static Sprite[] Frames(string name, int count)
     {
         Sprite[] arr;
@@ -47,7 +44,6 @@ public static class GameAssets
     }
 
     static Sprite glowSprite;
-    /// <summary>Soft round glow (white, alpha falls off to the edge). Tint it with the SpriteRenderer colour.</summary>
     public static Sprite Glow
     {
         get
@@ -80,7 +76,6 @@ public static class GameAssets
         return Frames(name, 1)[0];
     }
 
-    /// <summary>1x1 white sprite, 1 unit wide, pivot on the left edge (for bars).</summary>
     public static Sprite WhiteLeftPivot
     {
         get

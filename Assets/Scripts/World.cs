@@ -4,7 +4,6 @@ using UnityEngine;
 
 public enum ChestKind { Heal, Treasure }
 
-/// <summary>Places the entrance chest, the exit portal and the treasure chest beside it.</summary>
 public class World : MonoBehaviour
 {
     static Transform FindAltar(Vector2 from)
@@ -39,7 +38,6 @@ public class World : MonoBehaviour
         yield return Build();
     }
 
-    /// <summary>Drop the old chests / portal, rescan navigation, and place everything again.</summary>
     public static void Rebuild()
     {
         if (instance == null) return;
@@ -67,17 +65,13 @@ public class World : MonoBehaviour
         Nav.EnsureInit(start);
 
         Vector2 pos;
-        // exit portal: as far from the entrance as possible ("outside")
-        // exit portal: the roomiest open area in the outer half of the map (fixed spot, same every run)
         bool havePortal = Nav.TryRoomyCell(Nav.InitialStart, 0.45f, out pos);
         if (!havePortal) havePortal = Nav.TryFarthestFreeCell(Nav.InitialStart, out pos);
         Vector2 portalPos = pos;
-        // the exit is the map's own "PF Props - Altar 01" (the farthest one from the entrance); a scripted portal is only the fallback
         Transform altar = FindAltar(Nav.InitialStart);
         if (altar != null) { portalPos = Portal.Attach(altar).Anchor; havePortal = true; }
         else if (havePortal) Portal.Create(portalPos);
 
-        // chests scattered at random spots across the map (never at the spawn point)
         var placed = new List<Vector2> { start };
         if (havePortal) placed.Add(portalPos);
         int made = 0;
@@ -95,7 +89,7 @@ public class World : MonoBehaviour
         // treasure chest: right beside the portal
         if (havePortal && !Coop.IsGuest)
         {
-            var st = Random.state; Random.InitState(7);   // same treasure spot beside the portal every run
+            var st = Random.state; Random.InitState(7);
             if (Nav.TryFreeCellNear(portalPos, 1.8f, 3.4f, out pos)) Chest.Create(pos, ChestKind.Treasure);
             Random.state = st;
         }
@@ -103,12 +97,11 @@ public class World : MonoBehaviour
     }
 }
 
-/// <summary>Walk into it (no button needed) and stay a moment to leave the run and bank your score.</summary>
 public class Portal : MonoBehaviour
 {
-    public const float PortalHoldTime = 3.5f;      // seconds you must stand in the portal before it takes you to the menu
+    public const float PortalHoldTime = 3.5f;
     public bool IsAltar { get { return existing; } }
-    public Vector2 Anchor { get; private set; }     // where the exit is (centre of the altar's base / the scripted portal)
+    public Vector2 Anchor { get; private set; }
     bool existing;                                  // true when this is the map's own altar
     float reach = 1.3f * GS.S;
 
@@ -137,7 +130,6 @@ public class Portal : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetPortal() { Current = null; }
 
-    /// <summary>Remove the current exit (map change). The altar prop itself stays; only the portal behaviour and its glow go.</summary>
     public static void Clear()
     {
         if (Current == null) { Current = null; return; }
@@ -215,12 +207,11 @@ public class Portal : MonoBehaviour
         Sfx.Play("portal", 0.9f, 1f);
         Vfx.Shockwave(Anchor, new Color(1f, 0.7f, 0.2f), 2.5f, 0.6f);
         Vfx.Burst(Anchor, new Color(1f, 0.8f, 0.3f), 40, 6f, 0.2f, 0.8f);
-        if (Tutorial.Active) { Tutorial.PortalUsed(); return; }   // practice level: just finish the lesson
+        if (Tutorial.Active) { Tutorial.PortalUsed(); return; }
         GameState.ReturnToMenu(true);
     }
 }
 
-/// <summary>Walk close (no touching needed) to open it. Heal chest refills over time; treasure chest is one per run.</summary>
 public class Chest : MonoBehaviour
 {
     public static readonly List<Chest> All = new List<Chest>();
@@ -271,7 +262,6 @@ public class Chest : MonoBehaviour
 
     public bool Ready { get { return ready; } }
     public ChestKind Kind { get { return kind; } }
-    /// <summary>Co-op guest: show the chest as open/closed like the host's.</summary>
     public void SetReady(bool r) { if (ready == r) return; ready = r; if (sr != null && frames != null) sr.sprite = frames[r ? 0 : 1]; if (glow != null) glow.enabled = r; }
     void ResetChest() { ready = true; if (sr != null) sr.sprite = frames[0]; if (glow != null) glow.enabled = true; }
 
@@ -306,7 +296,9 @@ public class Chest : MonoBehaviour
         Vector2 above = (Vector2)transform.position + new Vector2(0f, 0.9f);
         if (kind == ChestKind.Heal)
         {
-            if (GameState.PlayerHp < GameState.PlayerMaxHp) { GameState.Heal(1); FloatingText.Add(above, "+1 HEART", new Color(1f, 0.4f, 0.45f), 16, 1.2f); }
+            bool toGuest = Coop.HasAvatar && Coop.AvatarNear(transform.position, 1.0f * GS.S, -1) && (player == null || Vector2.Distance((Vector2)player.position + new Vector2(0f, 0.4f), transform.position) >= 1.0f * GS.S);
+            if (toGuest && CoopDown.GuestHp < GameState.PlayerMaxHp) { CoopDown.Heal(true, 1); FloatingText.Add(above, "+1 HEART (PARTNER)", new Color(0.5f, 0.8f, 1f), 16, 1.2f); }
+            else if (!toGuest && GameState.PlayerHp < GameState.PlayerMaxHp) { CoopDown.Heal(false, 1); FloatingText.Add(above, "+1 HEART", new Color(1f, 0.4f, 0.45f), 16, 1.2f); }
             else { GameState.Score += 50; FloatingText.Add(above, "+50", new Color(1f, 0.85f, 0.25f), 16, 1.2f); }
             reopenAt = Time.time + 30f;
         }

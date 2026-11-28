@@ -1,11 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// One of the rings. While ready it orbits the player's waist (front half in front of the player, back half behind).
-/// Thrown, it ricochets off walls and props, slices through enemies, curves toward the nearest fresh enemy,
-/// then boomerangs back to be caught. Crosses stairs like the player does.
-/// </summary>
 public class TenRing : MonoBehaviour
 {
     public enum RingState { Orbit, Flying, Returning, Lent }
@@ -16,7 +11,7 @@ public class TenRing : MonoBehaviour
     public static readonly Color Amber = new Color(1f, 0.5f, 0.08f);
 
     public RingState State { get; private set; }
-    public Vector2 LoanVel = Vector2.right;      // sea battle: direction the lent ring is travelling (for its spin)
+    public Vector2 LoanVel = Vector2.right;
     public int Index { get { return index; } }
 
     public float speed = 7.5f * GS.S;
@@ -33,7 +28,7 @@ public class TenRing : MonoBehaviour
     SpriteRenderer rootSr, vsr, gsr, ownerSr;
     int index, hits, bounces, topLayerId;
     float flyStart, lastBounce, curveSign, noTargetTime;
-    public Enemy target;   // every thrown ring has a job: hit this enemy
+    public Enemy target;
     Vector2 lastGood;
     readonly Dictionary<Enemy, float> lastHit = new Dictionary<Enemy, float>();
     static PhysicsMaterial2D mat;
@@ -74,8 +69,6 @@ public class TenRing : MonoBehaviour
         topLayerId = SortingLayer.NameToID(GameState.TopLayer);
         if (mat == null) mat = new PhysicsMaterial2D("RingBounce") { bounciness = 1f, friction = 0f };
 
-        // The Cainos stair triggers expect a SpriteRenderer on the root of anything that touches them,
-        // so the root carries an invisible one; the real art lives in children.
         rootSr = gameObject.AddComponent<SpriteRenderer>();
         rootSr.sprite = GameAssets.WhiteLeftPivot;
         rootSr.color = new Color(1f, 1f, 1f, 0f);
@@ -116,7 +109,6 @@ public class TenRing : MonoBehaviour
         col.radius = 0.2f * GS.S;
         col.sharedMaterial = mat;
 
-        // never collide with the owner, other rings, or existing enemies
         foreach (var c in owner.GetComponentsInChildren<Collider2D>()) Physics2D.IgnoreCollision(col, c);
         foreach (var other in All)
             if (other != null && other.col != null) Physics2D.IgnoreCollision(col, other.col);
@@ -151,7 +143,6 @@ public class TenRing : MonoBehaviour
         gsr.sortingLayerID = layerId; gsr.sortingOrder = order - 1;
     }
 
-    // ---------------------------------------------------------------- states
     void SetOrbit()
     {
         State = RingState.Orbit;
@@ -175,7 +166,7 @@ public class TenRing : MonoBehaviour
         target = PickTarget(transform.position); noTargetTime = 0f;
         if (target != null) dir = (Vector2)target.transform.position - (Vector2)transform.position;
         if (dir.sqrMagnitude < 0.0001f) dir = Vector2.right;
-        gameObject.layer = owner.gameObject.layer;   // same physics level as the player (stairs change it later)
+        gameObject.layer = owner.gameObject.layer;
         rb.simulated = true;
         col.enabled = true;
         rb.position = transform.position;
@@ -190,7 +181,6 @@ public class TenRing : MonoBehaviour
         Vfx.Shockwave(transform.position, Gold, 0.6f, 0.22f);
     }
 
-    /// <summary>Sea battle: something else (Naval) drives this ring's position; physics and enemy hits are off.</summary>
     public void BeginLoan(Vector2 at)
     {
         State = RingState.Lent;
@@ -225,7 +215,6 @@ public class TenRing : MonoBehaviour
 
     Vector2 Anchor() { return (Vector2)owner.position + new Vector2(0f, 0.45f) * GS.S; }
 
-    // ---------------------------------------------------------------- per frame
     void LateUpdate()
     {
         if (owner == null) return;
@@ -234,7 +223,6 @@ public class TenRing : MonoBehaviour
 
         if (State == RingState.Orbit)
         {
-            // a ring around the waist seen from above-front: back half is behind the player, front half in front
             float a = Time.time * 1.8f + index * (Mathf.PI * 2f / Total);
             float sn = Mathf.Sin(a), cs = Mathf.Cos(a);
             bool back = sn > 0f;
@@ -252,7 +240,7 @@ public class TenRing : MonoBehaviour
         }
         else
         {
-            SetSorting(topLayerId, 502); // stairs re-sort us; always draw flying rings on top
+            SetSorting(topLayerId, 502);
         }
     }
 
@@ -289,7 +277,6 @@ public class TenRing : MonoBehaviour
         return best;
     }
 
-    /// <summary>The nearest enemy this ring has not just hit, preferring ones no other flying ring is already chasing.</summary>
     public Enemy PickTarget(Vector2 from)
     {
         Enemy best = null; float bestScore = float.MaxValue;
@@ -313,7 +300,6 @@ public class TenRing : MonoBehaviour
 
         Vector2 p = rb.position;
 
-        // ---- hurt enemies on contact (flying and returning) ----
         for (int i = Enemy.All.Count - 1; i >= 0; i--)
         {
             Enemy e = Enemy.All[i];
@@ -329,7 +315,7 @@ public class TenRing : MonoBehaviour
             Fx.Slash(p, rb.linearVelocity, Gold, 0.7f, 0.18f);
             Sfx.Play("ring_clang", 0.8f, 0.9f + Random.value * 0.4f);
             e.Hit(damage * Boosts.Damage, rb.linearVelocity);
-            if (e == target) target = null;   // job done - pick the next nearest below
+            if (e == target) target = null;
             if (State == RingState.Flying)
                 rb.linearVelocity = Rot(rb.linearVelocity, Random.Range(-40f, 40f)); // ricochet off the victim
         }
@@ -338,7 +324,6 @@ public class TenRing : MonoBehaviour
         {
             float t = Time.time - flyStart;
 
-            // ---- steering: hunt the assigned enemy (always the nearest one nobody else is chasing) ----
             Vector2 v = rb.linearVelocity;
             if (v.sqrMagnitude < 0.01f) v = Random.insideUnitCircle.normalized * speed;
             Vector2 dir = v.normalized;
@@ -350,10 +335,9 @@ public class TenRing : MonoBehaviour
                 float maxTurn = 420f * Time.fixedDeltaTime;
                 dir = Rot(dir, Mathf.Clamp(delta, -maxTurn, maxTurn));
             }
-            else noTargetTime += Time.fixedDeltaTime;   // nothing to hit: fly on, then come home
+            else noTargetTime += Time.fixedDeltaTime;
             rb.linearVelocity = dir * speed;
 
-            // ---- keep it on the map: bounce off the empty void and the arena edge ----
             if (!Nav.IsOverMap(p))
             {
                 rb.position = lastGood;
@@ -383,7 +367,7 @@ public class TenRing : MonoBehaviour
             if (hits >= maxHits + Boosts.ExtraHits || bounces >= maxBounces || t > maxFlight || noTargetTime > 0.9f)
                 StartReturn();
         }
-        else // Returning: boomerang arc back to the owner
+        else
         {
             Vector2 to = Anchor() - p;
             float d = to.magnitude;
@@ -398,7 +382,6 @@ public class TenRing : MonoBehaviour
         if (State != RingState.Flying) return;
         bounces++;
         lastBounce = Time.time;
-        // chaotic ricochet: nudge the bounce direction randomly
         rb.linearVelocity = Rot(rb.linearVelocity, Random.Range(-30f, 30f));
         Vector2 point = c.contactCount > 0 ? c.GetContact(0).point : rb.position;
         Vfx.Burst(point, Gold, 6, 3f, 0.12f, 0.25f);

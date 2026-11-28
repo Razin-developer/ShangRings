@@ -10,11 +10,6 @@ using System.Threading.Tasks;
 using System.Runtime.InteropServices;
 #endif
 
-/// <summary>
-/// One WebSocket connection. Browser build (itch.io): the page's own WebSocket through RRSocket.jslib.
-/// Everything else (Windows / Mac / Android...): System.Net.WebSockets on background tasks.
-/// Poll() on the main thread returns the received text messages.
-/// </summary>
 public class WebSock
 {
     public bool Failed;                  // could not connect / connection broke

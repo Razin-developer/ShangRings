@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Looping background music. Keeps playing while the game is paused.</summary>
 public static class MusicPlayer
 {
     static AudioSource src;
@@ -25,7 +24,6 @@ public static class MusicPlayer
         if (src.clip != null && !src.isPlaying) src.Play();
     }
 
-    /// <summary>Switch the looping track (sea battles use their own music).</summary>
     public static void Use(string clipName)
     {
         Start();

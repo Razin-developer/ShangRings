@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Temporary leaderboard: this session's runs only (no demo data) (resets when the game closes).</summary>
 public static class Leaderboard
 {
     public struct Entry
@@ -17,7 +16,6 @@ public static class Leaderboard
 
     static void Seed() { }
 
-    // ---- personal best (saved on this device, merged with the server's best after login) ----
     static int best = -1;
     public static bool LastWasBest;
     public static int Best { get { if (best < 0) best = PlayerPrefs.GetInt("rr_best", 0); return best; } }

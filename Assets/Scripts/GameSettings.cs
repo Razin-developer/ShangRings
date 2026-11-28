@@ -1,6 +1,5 @@
 using UnityEngine;
 
-/// <summary>Player settings (saved with PlayerPrefs) + the temporary profile.</summary>
 public static class GameSettings
 {
     public static readonly int[] FpsOptions = { 30, 60, 90, 120, 144, -1 };   // -1 = unlimited
@@ -19,9 +18,9 @@ public static class GameSettings
     // temporary profile (not saved yet)
     public static string ProfileName = "PLAYER";
     public static int AvatarIndex = 0;
-    public static bool Muted;                  // master mute (M key / MUTE buttons); remembered between sessions
+    public static bool Muted;
     public static int Costume = 0;
-    public static int Variant = 0;             // suit colour: 0 classic, 1 ice, 2 jade, 3 violet
+    public static int Variant = 0;
     public static int Suit { get { return Suits.Make(Costume, Variant); } }
     public static readonly string[] CostumeNames = { "RED JACKET", "BLACK & GOLD", "HOODIE" };
 

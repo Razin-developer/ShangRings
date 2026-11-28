@@ -2,7 +2,6 @@ using System;
 using System.Runtime.InteropServices;
 using UnityEngine;
 
-/// <summary>Bridge to the browser (WebGL): native text prompt for mobile browsers; harmless elsewhere.</summary>
 public static class WebBridge
 {
 #if UNITY_WEBGL && !UNITY_EDITOR
@@ -15,11 +14,9 @@ public static class WebBridge
 #else
     public static string Prompt(string msg, string def) { return def; }
 #endif
-    /// <summary>True in a phone/tablet browser: IMGUI text fields cannot open a keyboard there.</summary>
     public static bool IsMobileWeb { get { return Application.platform == RuntimePlatform.WebGLPlayer && Application.isMobilePlatform; } }
 }
 
-/// <summary>Landscape lock on phones, a "rotate your device" screen in portrait (the game pauses meanwhile), and platform tuning.</summary>
 public class Responsive : MonoBehaviour
 {
     static bool autoPaused;
@@ -53,7 +50,6 @@ public class Responsive : MonoBehaviour
         else if (autoPaused)
         {
             autoPaused = false;
-            // resume only if nothing else paused it meanwhile (the pause menu stays up so the player resumes on purpose)
         }
     }
 
@@ -78,7 +74,7 @@ public class Responsive : MonoBehaviour
         GUI.Label(new Rect(20, Screen.height * 0.30f, Screen.width - 40, Screen.height * 0.2f), "ROTATE YOUR DEVICE", st);
         st.fontSize = Mathf.Max(10, Screen.width / 30);
         st.normal.textColor = new Color(1, 1, 1, 0.75f);
-        GUI.Label(new Rect(20, Screen.height * 0.50f, Screen.width - 40, Screen.height * 0.2f), "REBOUND RUMBLE PLAYS IN LANDSCAPE", st);
+        GUI.Label(new Rect(20, Screen.height * 0.50f, Screen.width - 40, Screen.height * 0.2f), "SHANG-RINGS PLAYS IN LANDSCAPE", st);
         GUI.color = o; GUI.matrix = m;
     }
 }

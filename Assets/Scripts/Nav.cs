@@ -2,11 +2,6 @@ using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Tilemaps;
 
-/// <summary>
-/// Navigation on the built map: finds the walkable ground (Layer 1 grass/stone minus walls),
-/// keeps only the area connected to the player's start, gives enemies a path toward the player,
-/// and finds free spots for spawning, the chests and the portal.
-/// </summary>
 public static class Nav
 {
     static Tilemap ground, stone, wall;
@@ -17,7 +12,7 @@ public static class Nav
     static readonly Dictionary<Vector2Int, int> dist = new Dictionary<Vector2Int, int>();
     static readonly List<Vector2> spawnCells = new List<Vector2>();
     struct Spot { public Vector2 pos; public string layer; }
-    static readonly List<Spot> upperCells = new List<Spot>();     // open floor on the raised levels (Layer 2 / Layer 3)
+    static readonly List<Spot> upperCells = new List<Spot>();
     static readonly RaycastHit2D[] hits = new RaycastHit2D[16];
     static readonly Vector2Int[] Dir4 = { new Vector2Int(1, 0), new Vector2Int(-1, 0), new Vector2Int(0, 1), new Vector2Int(0, -1) };
     static readonly Vector2Int[] Dir8 =
@@ -30,7 +25,6 @@ public static class Nav
     static Vector2Int lastCell2 = new Vector2Int(int.MinValue, 0);
     struct Stair { public Vector2 pos; public int upper, lower; public Dictionary<Vector2Int, int> field; public Vector2 lowerDir; public float ext; }
     static readonly List<Stair> stairs = new List<Stair>();
-    /// <summary>Where the player stood when the map was scanned: fixed reference for the portal.</summary>
     public static Vector2 InitialStart;
 
     public static bool Ready { get { return ground != null && walkable.Count > 0; } }
@@ -43,7 +37,6 @@ public static class Nav
         lastPlayerCell = new Vector2Int(int.MinValue, 0); lastCell2 = new Vector2Int(int.MinValue, 0);
     }
 
-    /// <summary>Forget the scanned map (used when the active map changes); Init() must be called again.</summary>
     public static void Reset() { ResetStatics(); }
 
     static Tilemap Find(string n)
@@ -80,7 +73,6 @@ public static class Nav
 
     public static void EnsureInit(Vector2 playerPos) { if (!Ready) Init(playerPos); }
 
-    /// <summary>True if any map tile exists under this world position (false = empty void outside the map).</summary>
     public static bool IsOverMap(Vector2 p)
     {
         if (allMaps == null || ground == null) return true;
@@ -90,7 +82,6 @@ public static class Nav
         return false;
     }
 
-    /// <summary>Which level (sorting / physics layer name) has floor under `p`: the highest raised floor tile there, else the ground level.</summary>
     public static string FloorAt(Vector2 p)
     {
         string best = GameState.ActorLayer; int bestRank = 1;
@@ -121,7 +112,6 @@ public static class Nav
         return false;
     }
 
-    /// <summary>Call once after the scene loads (player position = flood-fill start). Covers ALL levels, minus walls and solid props.</summary>
     public static void Init(Vector2 playerPos)
     {
         Physics2D.SyncTransforms();
@@ -166,7 +156,6 @@ public static class Nav
         spawnCells.Sort((a, b) => a.x != b.x ? a.x.CompareTo(b.x) : a.y.CompareTo(b.y));   // same order every run
         BuildAvoid();
 
-        // raised floors: every floor tile of Layer 2 / Layer 3 that is not a wall
         foreach (var t in groundMaps)
         {
             if (!t.name.StartsWith("Layer 2") && !t.name.StartsWith("Layer 3")) continue;
@@ -186,7 +175,6 @@ public static class Nav
                 }
         }
 
-        // stairs: a flood-fill field per staircase so enemies on another level can walk to it
         foreach (var st in Object.FindObjectsByType<Cainos.PixelArtTopDown_Basic.StairsLayerTrigger>())
         {
             var c2 = st.GetComponent<Collider2D>();
@@ -195,8 +183,6 @@ public static class Nav
             Vector2Int seed = CellOf(sp), s2;
             if (walkable.Contains(seed)) s2 = seed; else if (!NearestIn(seed, 4, false, out s2)) continue;
             Flood(s2, field, FloodLimit);
-            // the Cainos trigger only switches level when you ENTER from its lower end (going up) or EXIT through its lower end (going down)
-            // North stairs are not handled by the trigger at all, so they can never be used.
             if (st.direction == Cainos.PixelArtTopDown_Basic.StairsLayerTrigger.Direction.North) continue;
             Vector2 ld = Vector2.down; float ext = 0.8f;
             Vector2 ex = c2 != null ? (Vector2)c2.bounds.extents : new Vector2(0.8f, 0.8f);
@@ -207,10 +193,8 @@ public static class Nav
         }
     }
 
-    /// <summary>Flood-fill depth: the whole map when it is small, a big cap when it is huge (so far-away enemies still find their way).</summary>
     static int FloodLimit { get { return walkable.Count > 30000 ? 220 : 0; } }
 
-    /// <summary>Nearest walkable cell centre (for enemies that ended up inside a prop or off the walkable grid).</summary>
     public static bool TryNearestWalkable(Vector2 pos, int radius, out Vector2 point)
     {
         point = pos;
@@ -235,7 +219,6 @@ public static class Nav
         found = c; return false;
     }
 
-    /// <summary>Rebuild the distance-to-player map (8-way flood fill) when the player changes cell.</summary>
     public static void Refresh(Vector2 playerPos)
     {
         if (!Ready) return;
@@ -249,7 +232,6 @@ public static class Nav
         Flood(seed, dist, FloodLimit);
     }
 
-    /// <summary>Co-op: the same flood fill, centred on the partner, so enemies can path to either hero.</summary>
     public static void RefreshPartner(Vector2 pos)
     {
         if (!Ready) return;
@@ -305,13 +287,8 @@ public static class Nav
         return true;
     }
 
-    /// <summary>
-    /// Direction an enemy at `pos` should walk to reach `target`: straight if the way is clear, otherwise along the
-    /// real path (flood-fill gradient), aiming at the furthest path point it can already see (string pulling).
-    /// </summary>
     public static Vector2 Direction(Vector2 pos, Vector2 target, float radius) { return DirField(dist, pos, target, radius); }
 
-    /// <summary>Direction toward the nearest staircase that leads from `layer` up (or down). False if there is none.</summary>
     public static bool StairDirection(Vector2 pos, int layer, bool up, float radius, out Vector2 dir)
     {
         dir = Vector2.zero;
@@ -327,18 +304,15 @@ public static class Nav
         }
         if (bi < 0) return false;
         Stair s = stairs[bi];
-        // Cainos trigger: entering from the LOWER end -> upper level; leaving through the LOWER end -> lower level.
         Vector2 rel = pos - s.pos;
         float along = Vector2.Dot(rel, s.lowerDir);                 // + = toward the lower end
         float across = (rel - s.lowerDir * along).magnitude;        // sideways offset from the stair axis
         Vector2 axis = up ? -s.lowerDir : s.lowerDir;                // direction of travel along the stairs
-        // ON the stairs: keep walking straight along the axis
         if (Mathf.Abs(along) < s.ext + 0.4f && across < 1.3f) { dir = axis; return true; }
-        // the end you must ENTER from: lower end going up, upper end going down
         Vector2 mouth = s.pos + s.lowerDir * ((up ? 1f : -1f) * (s.ext + 0.7f));
         Vector2 toMouth = mouth - pos;
         if (toMouth.sqrMagnitude < 1.6f * 1.6f) { dir = toMouth.sqrMagnitude < 0.0004f ? axis : toMouth.normalized; return true; }
-        dir = DirField(s.field, pos, s.pos, radius);                // far away: follow the flood field to the stairs
+        dir = DirField(s.field, pos, s.pos, radius);
         return true;
     }
 
@@ -385,7 +359,6 @@ public static class Nav
         return v.sqrMagnitude < 0.0001f ? direct : v.normalized;
     }
 
-    /// <summary>A free walkable cell near a map edge (`outward` = +x / -x / +y / -y) with room around it, away from `avoid`.</summary>
     public static bool TryEdgeCell(Vector2 outward, Vector2 avoid, float avoidR, out Vector2 point)
     {
         point = Vector2.zero;
@@ -410,7 +383,6 @@ public static class Nav
         return false;
     }
 
-    /// <summary>Remove a disc of ground from navigation (the harbour lagoon is water).</summary>
     public static void CarveOut(Vector2 c, float r)
     {
         if (!Ready) return;
@@ -422,14 +394,13 @@ public static class Nav
         lastPlayerCell = new Vector2Int(int.MinValue, 0); lastCell2 = new Vector2Int(int.MinValue, 0);
     }
 
-    /// <summary>A free walkable cell whose distance from `target` is within [minD, maxD].</summary>
     public static bool TryFreeCellNear(Vector2 target, float minD, float maxD, out Vector2 point)
     {
         point = Vector2.zero;
         if (!Ready || spawnCells.Count == 0) return false;
         var f = new ContactFilter2D(); f.useTriggers = false; f.useLayerMask = false;
         var buf = new Collider2D[4];
-        for (int i = 0; i < 400; i++)            // random sampling: the map is huge, never scan every cell
+        for (int i = 0; i < 400; i++)
         {
             Vector2 p = spawnCells[Random.Range(0, spawnCells.Count)];
             float d = Vector2.Distance(p, target);
@@ -440,7 +411,6 @@ public static class Nav
         return false;
     }
 
-    /// <summary>A free spot for pickups: main floor or a raised floor. `layer` is the level's sorting/physics layer name.</summary>
     public static bool TryFreeSpotNear(Vector2 target, float minD, float maxD, out Vector2 point, out string layer)
     {
         layer = GameState.ActorLayer; point = Vector2.zero;
@@ -462,7 +432,6 @@ public static class Nav
         return false;
     }
 
-    /// <summary>Spawn spot for enemies: anywhere off-screen on the main floor or the raised floors.</summary>
     public static bool TryGetSpawnSpot(Vector2 from, float minDist, out Vector2 point, out string layer, out Vector2 onScreenFallback, float maxDist = 26f)
     {
         point = Vector2.zero; layer = GameState.ActorLayer; onScreenFallback = Vector2.zero;
@@ -486,10 +455,8 @@ public static class Nav
         return false;
     }
 
-    /// <summary>The free walkable cell farthest from `from` (used for the exit portal).</summary>
     public static bool TryFarthestFreeCell(Vector2 from, out Vector2 point) { return TryFarthestFreeCell(from, Vector2.zero, 0f, out point); }
 
-    /// <summary>Farthest free cell from `from`, skipping everything within `avoidR` of `avoid`.</summary>
     public static bool TryFarthestFreeCell(Vector2 from, Vector2 avoid, float avoidR, out Vector2 point)
     {
         point = Vector2.zero;
@@ -509,7 +476,6 @@ public static class Nav
         return found;
     }
 
-    /// <summary>Areas under/around trees and bushes (canopies have no collider): portal and chests keep out of them.</summary>
     static readonly List<Rect> avoid = new List<Rect>();
 
     static bool Hidden(string n)
@@ -532,10 +498,6 @@ public static class Nav
 
     static bool InAvoid(Vector2 p) { foreach (var r in avoid) if (r.Contains(p)) return true; return false; }
 
-    /// <summary>
-    /// Nearest open spot to `target`: walkable, outside tree canopies, no solid prop/wall within `clear`, not within `sep` of anything in `taken`,
-    /// and (preferably) reachable in a straight line from `from`. Actors (player, enemies, rings) do not count as obstacles.
-    /// </summary>
     public static bool TryOpenCellNear(Vector2 target, float maxD, float clear, Vector2 from, List<Vector2> taken, float sep, out Vector2 point)
     {
         point = Vector2.zero;
@@ -567,7 +529,6 @@ public static class Nav
         return found;
     }
 
-    /// <summary>Roomiest free spot (largest obstacle-free circle) at least `minFrac` of the way to the farthest point; deterministic.</summary>
     public static bool TryRoomyCell(Vector2 from, float minFrac, out Vector2 point)
     {
         point = Vector2.zero;
@@ -598,10 +559,6 @@ public static class Nav
         return new Rect(c.x - w / 2f - margin, c.y - h / 2f - margin, w + margin * 2f, h + margin * 2f);
     }
 
-    /// <summary>
-    /// A free walkable spot away from `from` and OUTSIDE the camera view, so enemies never pop in on screen.
-    /// Returns false if none was found (point stays zero); `onScreenFallback` is a valid but visible spot, if any.
-    /// </summary>
     public static bool TryGetSpawnPoint(Vector2 from, float minDist, out Vector2 point, out Vector2 onScreenFallback, float maxDist = 40f)
     {
         point = Vector2.zero;

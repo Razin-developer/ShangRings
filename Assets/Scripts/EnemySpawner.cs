@@ -1,8 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Endless spawner. No waves: enemies keep arriving from off-screen and the pressure ramps up the longer you survive.
-/// </summary>
 public class EnemySpawner : MonoBehaviour
 {
     public const int MaxEnemies = 16;   // hard limit of enemies alive at once
@@ -44,7 +41,7 @@ public class EnemySpawner : MonoBehaviour
         if (player == null) return;
         Nav.Refresh(player.position);
         Coop.NavTick();
-        if (Time.time >= nextFar)       // enemies left far behind on the huge map are recycled so the cap is never wasted
+        if (Time.time >= nextFar)
         {
             nextFar = Time.time + 1f;
             for (int i = Enemy.All.Count - 1; i >= 0; i--)
@@ -53,7 +50,7 @@ public class EnemySpawner : MonoBehaviour
                 if (e != null && e != Enemy.Boss && !e.passive && ((Vector2)e.transform.position - (Vector2)player.position).sqrMagnitude > 55f * 55f && Coop.FarFromAvatar(e.transform.position, 55f)) Destroy(e.gameObject);
             }
         }
-        if (!GameState.Active || Tutorial.Active || Coop.IsGuest) return;   // the practice level places its own enemies; a co-op guest only draws the host's enemies
+        if (!GameState.Active || Tutorial.Active || Coop.IsGuest) return;
 
         GameState.RunTime += Time.deltaTime;
         if (Time.time < nextSpawn) return;
@@ -91,7 +88,6 @@ public class EnemySpawner : MonoBehaviour
         bool ok = Nav.TryGetSpawnSpot(Coop.SpawnCenter(player.position), 6f, out pos, out lay, out fallback);
         if (!ok)
         {
-            // only spawn on screen if nothing off-screen has been available for a while
             offscreenFails++;
             if (offscreenFails < 4 || fallback == Vector2.zero) return;
             pos = fallback; lay = GameState.ActorLayer;

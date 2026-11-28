@@ -5,16 +5,11 @@ using UnityEditor.Build;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-/// <summary>
-/// Makes every WebGL build fill the whole browser window on a dark page (the old "Minimal" template left a small canvas on a WHITE page).
-/// Works for any way of building (the REBOUND RUMBLE menus or File > Build Profiles).
-/// </summary>
 [InitializeOnLoad]
 public class WebFill : IPostprocessBuildWithReport
 {
     static WebFill()
     {
-        // never use the Minimal template (white page, canvas does not fill)
         if (PlayerSettings.WebGL.template == "APPLICATION:Minimal") PlayerSettings.WebGL.template = "APPLICATION:Default";
         PlayerSettings.defaultWebScreenWidth = 1280;
         PlayerSettings.defaultWebScreenHeight = 720;

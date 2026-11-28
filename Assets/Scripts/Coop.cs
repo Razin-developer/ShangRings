@@ -21,19 +21,10 @@ public class CoopMsg
 public enum CoopConn { Off, Connecting, Online }
 public enum CoopRole { None, Host, Guest }
 
-/// <summary>
-/// 2-player online co-op.
-///   * One WebSocket to the multiplayer server (accounts, friends, rooms, relay).
-///   * The HOST's game is the real game. The GUEST sends its position + button state, and gets back snapshots
-///     (enemies, rings, hearts, score...) that it draws as ghosts. Hearts, score and kills are shared.
-///   * Host rings are gold, guest rings are blue.
-/// </summary>
 public class Coop : MonoBehaviour
 {
-    // ------------------------------------------------------------------ EDIT THIS after you deploy on Render:
     public const string ServerUrl = "wss://rebound-rumble-multiplayer.onrender.com";
 
-    // ------------------------------------------------------------------ public state (read by the UI)
     public static CoopConn Conn;
     public static CoopRole Role;
     public static bool InRun, PendingStart, WantLobby;
@@ -46,7 +37,7 @@ public class Coop : MonoBehaviour
     public static float InviteUntil;
     public static float GuestMoveMul = 1f;
     public static bool RoomStarted;            // a run is in progress in this room
-    public static bool LobbyVisible;           // the UI sets this every frame while the lobby screen is showing
+    public static bool LobbyVisible;
 
     public static bool IsGuest { get { return InRun && Role == CoopRole.Guest; } }
     public static bool IsHost { get { return InRun && Role == CoopRole.Host; } }
@@ -55,7 +46,6 @@ public class Coop : MonoBehaviour
     public static bool InRoom { get { return RoomCode.Length > 0; } }
     public static float ConnectingFor { get { return Time.unscaledTime - connectStart; } }
 
-    // ------------------------------------------------------------------ internals
     static WebSock sock;
     static float connectStart, lastPing, lastSnap, lastW, lastGuestSend, lastHostSend, lastHostThrow;
     static bool helloSent, skipLeave, remoteEnd, starting, runOver, sentLobby;
@@ -78,6 +68,7 @@ public class Coop : MonoBehaviour
     static float bossHp = -1f; static bool bossEnraged;
     static string partnerMsg = ""; static float partnerMsgUntil;
     static Transform playerT; static Rigidbody2D playerRb;
+    static OrbitRings avatarOrbit, hostOrbit, myOrbit;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics()
@@ -101,7 +92,6 @@ public class Coop : MonoBehaviour
     }
     void OnDestroy() { GameState.OnReturnToMenu -= OnMenu; GameState.OnRunStart -= OnRunStartEvt; }
 
-    // ------------------------------------------------------------------ connection
     public static void Connect()
     {
         if (Net.State != AccountState.LoggedIn) { Err = "SIGN IN TO AN ONLINE ACCOUNT FIRST"; return; }
@@ -133,11 +123,9 @@ public class Coop : MonoBehaviour
 
     static void ClearRoom() { RoomCode = ""; Members.Clear(); Role = CoopRole.None; RoomStarted = false; starting = false; PendingStart = false; sentLobby = false; sentLobbyRoom = ""; }
 
-    // ------------------------------------------------------------------ lobby rules
     static CoopPlayer Partner { get { foreach (var p in Members) if (Role == CoopRole.Host ? !p.host : p.host) return p; return null; } }
     static CoopPlayer Me { get { foreach (var p in Members) if (Role == CoopRole.Host ? p.host : !p.host) return p; return null; } }
 
-    /// <summary>The host may press START only when both players are standing in the lobby and no run is going.</summary>
     public static bool CanStart
     {
         get
@@ -149,7 +137,6 @@ public class Coop : MonoBehaviour
         }
     }
 
-    /// <summary>One line that says why START is (not) available / what we are waiting for.</summary>
     public static string LobbyHint
     {
         get
@@ -171,17 +158,18 @@ public class Coop : MonoBehaviour
         }
     }
 
-    /// <summary>Host presses START: the server checks that both are in the lobby and starts everybody together.</summary>
     public static void RequestStart() { if (CanStart) Cmd("start"); }
 
     static string Esc(string s) { return (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\""); }
     static void Send(string json) { if (sock != null && sock.IsOpen) sock.Send(json); }
     public static void Cmd(string t) { Send("{\"t\":\"" + t + "\"}"); }
     public static void Cmd(string t, string k, string v) { Send("{\"t\":\"" + t + "\",\"" + k + "\":\"" + Esc(v) + "\"}"); }
-    static void Rt(string d) { Send("{\"t\":\"rt\",\"d\":\"" + d + "\"}"); }
+    static void Rt(string d) { if (P2P.Send(d)) return; SendRaw(d); }
+    public static void SendRaw(string d) { Send("{\"t\":\"rt\",\"d\":\"" + d + "\"}"); }
+    public static void SendClaim() { if (IsGuest) Rt("rc"); }
+    public static void ReviveAvatarInvuln() { if (avatar != null && avatar.Body != null) avatar.Body.Invuln(2f); }
     public static void AcceptInvite() { if (InviteCode.Length > 0) Cmd("join", "code", InviteCode); InviteUntil = 0f; }
 
-    // ------------------------------------------------------------------ per frame
     void Update()
     {
         if (sock != null)
@@ -213,14 +201,15 @@ public class Coop : MonoBehaviour
 
         ReportLobby();
         if (!InRun) return;
+        P2P.Tick();
+        { string pd; int g2 = 0; while (g2++ < 80 && (pd = P2P.Poll()) != null) OnData(pd); }
         runOver = GameState.Over;
         if (IsHost) HostUpdate(); else GuestUpdate();
     }
 
-    /// <summary>Tell the server whether we are looking at the lobby (it uses this to decide if the host may start).</summary>
     void ReportLobby()
     {
-        bool visible = LobbyVisible; LobbyVisible = false;       // the lobby UI sets it again next frame while it is on screen
+        bool visible = LobbyVisible; LobbyVisible = false;
         if (Conn != CoopConn.Online || !InRoom || sock == null || !sock.IsOpen) { if (!InRoom) { sentLobby = false; sentLobbyRoom = ""; } return; }
         bool want = visible && !InRun && !starting && !PendingStart && GameState.Mode == GameMode.Menu;
         if (want != sentLobby || sentLobbyRoom != RoomCode)
@@ -276,7 +265,6 @@ public class Coop : MonoBehaviour
                 PendingStart = true;
                 break;
             case "ended":
-                // the host's run is over: everybody goes back to the lobby (we stay in the room)
                 PendingStart = false; starting = false; RoomStarted = false;
                 if (InRun && Role == CoopRole.Guest) { remoteEnd = true; GameState.ReturnToMenu(false); }
                 break;
@@ -285,13 +273,13 @@ public class Coop : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ run lifecycle
-    /// <summary>Called by the UI after the transition to the arena.</summary>
     public static void BeginRun()
     {
         InRun = true; starting = false; runOver = false;
         myRid = -1; lastSnap = Time.unscaledTime; lastW = -99f; pendingW = null;
         GuestMoveMul = 1f;
+        CoopDown.Clear();
+        P2P.Begin(Role == CoopRole.Host);
         GameState.StartRun();
         if (Role == CoopRole.Host)
         {
@@ -300,10 +288,13 @@ public class Coop : MonoBehaviour
             var g = FirstOther();
             DestroyAvatar();
             avatar = RemoteAvatar.Create(g != null ? g.user : "PARTNER", g != null ? g.suit : 0, true, at);
+            avatarOrbit = OrbitRings.Attach(avatar.transform, true);       // the guest's rings are blue
         }
         else
         {
-            foreach (var c in new List<Chest>(Chest.All)) if (c != null) Destroy(c.gameObject);   // the host tells us where its chests are
+            foreach (var c in new List<Chest>(Chest.All)) if (c != null) Destroy(c.gameObject);
+            var lp = GameObject.FindWithTag("Player");
+            if (lp != null) myOrbit = OrbitRings.Attach(lp.transform, true);                      // our own blue rings
         }
     }
 
@@ -323,14 +314,13 @@ public class Coop : MonoBehaviour
     {
         bool was = InRun, wasOver = runOver;
         InRun = false; starting = false; PendingStart = false; runOver = false;
+        P2P.End(); CoopDown.Clear();
         DestroyWorld();
         if (was && Conn == CoopConn.Online)
         {
             if (Role == CoopRole.Host && !remoteEnd) { RoomStarted = false; Cmd("ended"); }     // everybody back to the lobby
             else if (Role == CoopRole.Guest && !skipLeave)
             {
-                // run already over (or the host ended it): stay in the room and go to the lobby.
-                // quitting a run that is still going on means leaving the room (the host plays on alone).
                 if (!(remoteEnd || wasOver)) { Cmd("leave"); ClearRoom(); }
             }
         }
@@ -338,12 +328,13 @@ public class Coop : MonoBehaviour
         skipLeave = false; remoteEnd = false;
     }
 
-    static void DestroyAvatar() { if (avatar != null) Destroy(avatar.gameObject); avatar = null; }
+    static void DestroyAvatar() { if (avatar != null) Destroy(avatar.gameObject); avatar = null; avatarOrbit = null; }
 
     static void DestroyWorld()
     {
         DestroyAvatar();
-        if (hostAvatar != null) Destroy(hostAvatar.gameObject); hostAvatar = null;
+        if (hostAvatar != null) Destroy(hostAvatar.gameObject); hostAvatar = null; hostOrbit = null;
+        if (myOrbit != null) Destroy(myOrbit.gameObject); myOrbit = null;
         foreach (var g in ghosts.Values) if (g != null) Destroy(g.gameObject);
         ghosts.Clear();
         foreach (var r in ringGhosts.Values) if (r != null) Destroy(r.gameObject);
@@ -353,7 +344,6 @@ public class Coop : MonoBehaviour
         GuestMoveMul = 1f; bossHp = -1f; myRid = -1;
     }
 
-    // ------------------------------------------------------------------ host side helpers used by the game
     public static Transform Target(Transform main, Vector2 from)
     {
         if (avatar == null || !IsHost || main == null) return main;
@@ -391,7 +381,6 @@ public class Coop : MonoBehaviour
 
     public static void NavTick() { if (avatar != null && IsHost) Nav.RefreshPartner(avatar.Pos); }
 
-    /// <summary>Guest: is a ghost enemy near this point? (for ring impact effects)</summary>
     public static bool GhostNear(Vector2 p, float r)
     {
         foreach (var g in ghosts.Values) if (g != null && ((Vector2)g.transform.position - p).sqrMagnitude < r * r) return true;
@@ -418,7 +407,6 @@ public class Coop : MonoBehaviour
         Rt("a|" + a.Replace("|", " ").Replace("\"", "") + "|" + b.Replace("|", " ").Replace("\"", "") + "|" + F(c.r) + "," + F(c.g) + "," + F(c.b) + "|" + F(secs));
     }
 
-    // ------------------------------------------------------------------ formatting helpers
     static string F(float v) { return v.ToString("0.##", CultureInfo.InvariantCulture); }
     static float Pf(string s) { float v; return float.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v) ? v : 0f; }
     static int Pi(string s) { int v; return int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out v) ? v : 0; }
@@ -430,11 +418,11 @@ public class Coop : MonoBehaviour
         if (p != null) { playerT = p.transform; playerRb = p.GetComponent<Rigidbody2D>(); }
     }
 
-    // ------------------------------------------------------------------ HOST
     void HostUpdate()
     {
         CachePlayer();
-        if (avatar != null && GameState.Active)
+        if (avatar != null && playerT != null && GameState.Active) { CoopDown.Tick(Time.deltaTime, playerT.position, avatar.Pos); avatar.down = CoopDown.GuestOut; if (avatarOrbit != null) avatarOrbit.ready = Mathf.Max(0, 10 - CoopRing.Count); }
+        if (avatar != null && GameState.Active && !CoopDown.GuestOut)
         {
             // the guest's throws become blue rings
             if (avatar.WantVolley && Time.time >= volleyReady && CoopRing.Count <= 5 && Time.time >= nextThrow) GuestVolley();
@@ -452,7 +440,7 @@ public class Coop : MonoBehaviour
         Vector2 hv = playerRb != null ? playerRb.linearVelocity : Vector2.zero;
         int hl = playerT != null ? Mathf.Clamp(playerT.gameObject.layer - 20, 0, 2) : 0;
         sb.Append("s|").Append(GameState.RunId).Append('|').Append(F(GameState.RunTime)).Append('|').Append(GameState.Score).Append('|').Append(GameState.Kills)
-          .Append('|').Append(GameState.PlayerHp).Append('|').Append(GameState.PlayerMaxHp).Append('|').Append(GameState.Over ? 1 : 0)
+          .Append('|').Append(CoopDown.GuestHp).Append('|').Append(GameState.PlayerMaxHp).Append('|').Append(GameState.Over ? 1 : 0)
           .Append('|').Append(F(Boosts.Move)).Append('|')
           .Append(F(hp.x)).Append(',').Append(F(hp.y)).Append(',').Append(hl).Append(',').Append(F(hv.x)).Append(',').Append(F(hv.y)).Append(',').Append(Time.time - lastHostThrow < 0.3f ? 1 : 0)
           .Append('|');
@@ -481,6 +469,7 @@ public class Coop : MonoBehaviour
         }
         sb.Append('|').Append(BoostDirector.Snap()).Append('|');
         foreach (var c in Chest.All) sb.Append(c != null && c.Ready ? '1' : '0');
+        sb.Append('|').Append(CoopDown.Snap());
         Rt(sb.ToString());
     }
 
@@ -540,7 +529,6 @@ public class Coop : MonoBehaviour
         Sfx.Play("ring_throw", 0.7f, 0.8f);
     }
 
-    // ------------------------------------------------------------------ GUEST
     void GuestUpdate()
     {
         CachePlayer();
@@ -551,7 +539,7 @@ public class Coop : MonoBehaviour
 
         if (Time.unscaledTime - lastGuestSend < 0.05f || Conn != CoopConn.Online || playerT == null) return;
         lastGuestSend = Time.unscaledTime;
-        bool act = GameState.Active;
+        bool act = GameState.Active && !CoopDown.GuestOut;
         Vector2 p = playerT.position;
         Vector2 v = playerRb != null ? playerRb.linearVelocity : Vector2.zero;
         bool thr = act && ((InputHub.MouseHeld && !TouchControls.Active) || InputHub.Held(KeyCode.Space) || TouchControls.ThrowHeld);
@@ -559,13 +547,12 @@ public class Coop : MonoBehaviour
         if ((thr || vol) && Time.time >= nextLocalThrow)
         {
             nextLocalThrow = Time.time + (vol ? 0.7f : 0.3f);
-            PlayerVisual.Throw(GhostDir(p));          // instant throw pose + sound; the blue rings follow from the host
+            PlayerVisual.Throw(GhostDir(p));
             Sfx.Play("ring_throw", 0.5f, vol ? 0.8f : 1.1f);
         }
-        Rt("p|" + F(p.x) + "|" + F(p.y) + "|" + Mathf.Clamp(playerT.gameObject.layer - 20, 0, 2) + "|" + F(v.x) + "|" + F(v.y) + "|" + (Guard.Active ? 1 : 0) + "|" + (thr ? 1 : 0) + "|" + (vol ? 1 : 0));
+        Rt("p|" + F(p.x) + "|" + F(p.y) + "|" + Mathf.Clamp(playerT.gameObject.layer - 20, 0, 2) + "|" + F(v.x) + "|" + F(v.y) + "|" + (Guard.Active ? 1 : 0) + "|" + (thr ? 1 : 0) + "|" + (vol ? 1 : 0) + "|" + ((Abilities.Dashing ? 1 : 0) | (Abilities.Flying || Abilities.Landing ? 2 : 0)));
     }
 
-    // ------------------------------------------------------------------ data from the other side
     void OnData(string d)
     {
         if (string.IsNullOrEmpty(d)) return;
@@ -574,6 +561,8 @@ public class Coop : MonoBehaviour
         {
             case "p": if (IsHost && avatar != null && p.Length >= 9) HostGetPos(p); break;
             case "s": if (IsGuest) ApplySnapshot(p); break;
+            case "rc": if (IsHost) RewardChest.HostClaim(); break;
+            case "sig": if (p.Length > 1) P2P.Signal(p[1]); break;
             case "w": if (IsGuest) { if (GameState.Mode == GameMode.Playing) ApplyWorld(d); else pendingW = d; } break;
             case "h": if (IsGuest && p.Length >= 3) { CachePlayer(); if (playerT != null) { var ph = playerT.GetComponent<PlayerHealth>(); if (ph != null) ph.RemoteHurt(new Vector2(Pf(p[1]), Pf(p[2]))); } } break;
             case "a":
@@ -592,6 +581,7 @@ public class Coop : MonoBehaviour
         if (avatar.Body != null) avatar.Body.Guard = p[6] == "1";
         avatar.WantThrow = p[7] == "1";
         avatar.WantVolley = p[8] == "1";
+        if (avatar.Body != null && p.Length > 9) avatar.Body.Skill = Pi(p[9]);
     }
 
     void ApplySnapshot(string[] p)
@@ -621,6 +611,7 @@ public class Coop : MonoBehaviour
             {
                 var host = FirstOther();
                 hostAvatar = RemoteAvatar.Create(host != null ? host.user : "HOST", host != null ? host.suit : 0, false, new Vector2(Pf(h[0]), Pf(h[1])));
+                hostOrbit = OrbitRings.Attach(hostAvatar.transform, false);       // the host's rings are gold
             }
             hostAvatar.SetTarget(new Vector2(Pf(h[0]), Pf(h[1])), Pi(h[2]));
             if (h[5] == "1") hostAvatar.Throw(new Vector2(Pf(h[3]), Pf(h[4])));
@@ -648,7 +639,6 @@ public class Coop : MonoBehaviour
         foreach (var kv in ghosts) if (!seen.Contains(kv.Key)) { if (gone == null) gone = new List<int>(); gone.Add(kv.Key); }
         if (gone != null) foreach (int id in gone) { if (ghosts[id] != null) ghosts[id].Die(); ghosts.Remove(id); }
 
-        // rings (matched by id, so each one glides smoothly)
         seenRings.Clear();
         if (p[11].Length > 0)
         {
@@ -667,6 +657,8 @@ public class Coop : MonoBehaviour
         List<int> goneRings = null;
         foreach (var kv in ringGhosts) if (!seenRings.Contains(kv.Key)) { if (goneRings == null) goneRings = new List<int>(); goneRings.Add(kv.Key); }
         if (goneRings != null) foreach (int rid3 in goneRings) { if (ringGhosts[rid3] != null) ringGhosts[rid3].Pop(); ringGhosts.Remove(rid3); }
+        { int fg = 0, fb = 0; foreach (var rg2 in ringGhosts.Values) if (rg2 != null) { if (rg2.Blue) fb++; else fg++; }
+          if (hostOrbit != null) hostOrbit.ready = Mathf.Max(0, 10 - fg); if (myOrbit != null) myOrbit.ready = Mathf.Max(0, 10 - fb); }
 
         // boost orb
         string pk = p[12];
@@ -684,6 +676,7 @@ public class Coop : MonoBehaviour
             string bits = p[13];
             for (int i = 0; i < bits.Length && i < Chest.All.Count; i++) if (Chest.All[i] != null) Chest.All[i].SetReady(bits[i] == '1');
         }
+        if (p.Length > 14) { CoopDown.Apply(p[14]); if (hostAvatar != null) hostAvatar.down = CoopDown.HostOut; }
     }
 
     void ApplyWorld(string d)
@@ -716,7 +709,6 @@ public class Coop : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ in-game overlay (name tags, boss bar, partner messages)
     GUIStyle st; Texture2D pix;
     void OnGUI()
     {

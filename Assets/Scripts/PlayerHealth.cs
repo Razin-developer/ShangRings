@@ -1,9 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Auto-attached to the Player. 5 hearts, brief invulnerability + knockback after a hit.
-/// Hidden while in the menu; when a run starts the player fades in at the entrance with a flash.
-/// </summary>
 public class PlayerHealth : MonoBehaviour
 {
     float invulnUntil, spawnTime;
@@ -34,7 +30,6 @@ public class PlayerHealth : MonoBehaviour
 
     void BeginRun()
     {
-        // always start on the ground level (an earlier run may have ended upstairs)
         int l1 = LayerMask.NameToLayer(GameState.ActorLayer);
         if (l1 >= 0) gameObject.layer = l1;
         if (allSr != null) foreach (var s in allSr) if (s != null) s.sortingLayerName = GameState.ActorLayer;
@@ -47,12 +42,10 @@ public class PlayerHealth : MonoBehaviour
         Sfx.Play("spawn", 0.8f, 1f);
     }
 
-    /// <summary>The map changed: this is where every run starts now.</summary>
     public void SetStart(Vector2 p) { startPos = new Vector3(p.x, p.y, transform.position.z); }
 
     public void Invuln(float seconds) { invulnUntil = Mathf.Max(invulnUntil, Time.time + seconds); }
 
-    /// <summary>Co-op guest: the host decided we were hit. Same knockback and effects, hearts come from the host.</summary>
     public void RemoteHurt(Vector2 away)
     {
         invulnUntil = Time.time + 1.0f;
@@ -66,7 +59,7 @@ public class PlayerHealth : MonoBehaviour
 
     public void Damage(int amount, Vector2 away)
     {
-        if (Coop.IsGuest) return;
+        if (Coop.IsGuest || CoopDown.HostOut) return;
         if (!GameState.Active || Time.time < invulnUntil) return;
         if (Abilities.Dashing || Abilities.Flying || Abilities.Landing) return;      // ring dash / flight: untouchable
         if (Boosts.Aegis) { Vfx.Burst(transform.position + Vector3.up * 0.4f, new Color(0.6f, 0.75f, 1f), 6, 3f, 0.1f, 0.3f); invulnUntil = Time.time + 0.2f; return; }
@@ -92,7 +85,7 @@ public class PlayerHealth : MonoBehaviour
         if (GameState.PlayerHp <= 0)
         {
             Vfx.Burst(transform.position + Vector3.up * 0.4f, new Color(1f, 0.85f, 0.25f), 40, 6f, 0.25f, 0.8f);
-            GameState.GameOver();
+            CoopDown.OnZero(true);
         }
     }
 

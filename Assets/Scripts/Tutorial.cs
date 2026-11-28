@@ -2,10 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Guided practice level (runs in the arena with the spawner switched off): movement, throwing, holding, the volley,
-/// guarding (and its 5s limit), every enemy type, then a short real fight. Hearts cannot run out here.
-/// </summary>
 public class Tutorial : MonoBehaviour
 {
     public static bool Active;
@@ -19,7 +15,7 @@ public class Tutorial : MonoBehaviour
         public Action setup, maintain;
         public Func<float> progress;      // 0..1 (>= 1 completes)
         public Func<string> info;         // text beside the bar
-        public Func<Vector2?> target;     // optional: draw a guide arrow toward this world point
+        public Func<Vector2?> target;
         public bool manual, last;
     }
     class Lab { public Enemy e; public string text; public Color col; }
@@ -49,7 +45,7 @@ public class Tutorial : MonoBehaviour
     {
         if (inst == null) Install();
         Active = true;
-        GameState.StartRun();       // fresh run at the entrance (spawner is held off while Active)
+        GameState.StartRun();
         inst.Restart();
     }
 
@@ -79,7 +75,6 @@ public class Tutorial : MonoBehaviour
         Next();
     }
 
-    // ------------------------------------------------------------------ helpers
     Vector2 PP { get { return player != null ? (Vector2)player.position : Vector2.zero; } }
 
     void ClearEnemies()
@@ -97,7 +92,6 @@ public class Tutorial : MonoBehaviour
         Vector2 from = PP, want = from + off, p;
         var taken = new List<Vector2>();
         foreach (var o in mine) if (o != null) taken.Add(o.transform.position);
-        // open ground only: never inside props, trees or walls (loosen the clearance step by step, never fall back to the raw spot)
         if (!(Nav.TryOpenCellNear(want, 6f, 0.95f, from, taken, 1.0f, out p)
            || Nav.TryOpenCellNear(want, 9f, 0.7f, from, taken, 0.8f, out p)
            || Nav.TryOpenCellNear(from, 12f, 0.55f, from, taken, 0.7f, out p))) return null;
@@ -118,7 +112,6 @@ public class Tutorial : MonoBehaviour
         bBlock = Guard.Blocks; bDeplete = Guard.Depletions; volleyDone = false;
     }
 
-    // ------------------------------------------------------------------ steps
     bool portalUsed;
     int bOpen, bTele;
     public static void PortalUsed() { if (inst != null) inst.portalUsed = true; }
@@ -329,7 +322,6 @@ public class Tutorial : MonoBehaviour
         mine.Clear(); labels.Clear();
     }
 
-    // ------------------------------------------------------------------ update
     void Update()
     {
         if (!Active || GameState.Mode != GameMode.Playing || !GameState.Active || idx < 0) return;
@@ -357,7 +349,6 @@ public class Tutorial : MonoBehaviour
         if (prog >= 1f && !s.last) Complete();
     }
 
-    // ------------------------------------------------------------------ gui
     void Styles()
     {
         if (titleSt != null) return;
@@ -413,7 +404,6 @@ public class Tutorial : MonoBehaviour
         return false;
     }
 
-    // button: padded, bordered, hover-lit; returns true when clicked
     bool Btn(Rect r, string label, bool primary)
     {
         bool hover = r.Contains(Event.current.mousePosition);
@@ -444,7 +434,6 @@ public class Tutorial : MonoBehaviour
         var s = steps[idx];
         bool rep = Event.current.type == EventType.Repaint;
 
-        // new step: the world dims first so the text can be read, then clears (sooner if you start playing)
         float hold = Mathf.Clamp(s.body.Length / 40f, 1.4f, 5f);
         if (stepT > 0.9f && (InputHub.Held(KeyCode.W) || InputHub.Held(KeyCode.A) || InputHub.Held(KeyCode.S) || InputHub.Held(KeyCode.D) || InputHub.MouseHeld || InputHub.RightHeld || InputHub.Held(KeyCode.Space) || InputHub.Held(KeyCode.E)))
             dimRelease = Mathf.Min(dimRelease, stepT);
@@ -472,7 +461,6 @@ public class Tutorial : MonoBehaviour
             }
         smallSt.normal.textColor = new Color(0.85f, 0.85f, 0.9f);
 
-        // ---- panel (laid out top to bottom with a cursor, so nothing can overlap)
         float pw = Mathf.Min(720f, W - 40f), pad = 24f;
         float bh = bodySt.CalcHeight(new GUIContent(s.body), pw - pad * 2f) + 4f;
         float keysH = s.keys.Length > 0 ? 52f : 0f;

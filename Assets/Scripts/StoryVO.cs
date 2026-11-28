@@ -1,11 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// Voice-over + scene ambience for the opening story.
-/// Clips live in Resources/Audio/story: vo_{shot}_{line}.mp3 (narration) and amb_{shot}.mp3 (scene ambience, looped).
-/// Generate them with tools/generate_story_audio.js (ElevenLabs). Missing clips are simply skipped.
-/// Everything goes through AudioListener.volume, so MUTE silences it too.
-/// </summary>
 public class StoryVO : MonoBehaviour
 {
     AudioSource vo, amb, ambOut;
@@ -38,7 +32,6 @@ public class StoryVO : MonoBehaviour
         vo.Play();
     }
 
-    /// <summary>Crossfade to the ambience of this shot (the old one fades out).</summary>
     public void Ambience(int shot)
     {
         AudioClip c = GameAssets.Clip("story/amb_" + shot);

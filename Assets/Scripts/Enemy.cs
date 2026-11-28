@@ -3,7 +3,6 @@ using UnityEngine;
 
 public enum EnemyKind { Slime, Bat, Golem, Ant, Beetle, Wasp, Boss }
 
-/// <summary>Chasing enemy. Rings pass through (and hurt) it; touching the player hurts the player.</summary>
 public class Enemy : MonoBehaviour
 {
     public static readonly List<Enemy> All = new List<Enemy>();
@@ -12,8 +11,8 @@ public class Enemy : MonoBehaviour
     public float Radius { get; private set; }
     public bool passive;
     string spawnLayer = GameState.ActorLayer;
-    public static Enemy Boss;          // tutorial dummy: stands still and never hurts
-    public int Id;                     // co-op: identifies this enemy in snapshots
+    public static Enemy Boss;
+    public int Id;
     static int nextId;
     public Vector2 Pos { get { return rb != null ? rb.position : (Vector2)transform.position; } }
     public int Flags { get { return ((dashState == 1 || bossState == 1) ? 1 : 0) | ((kind == EnemyKind.Boss && Enraged) ? 2 : 0); } }
@@ -44,7 +43,7 @@ public class Enemy : MonoBehaviour
         var go = new GameObject("Enemy " + kind);
         go.transform.position = pos;
         int pl = layerName != null ? LayerMask.NameToLayer(layerName) : -1;
-        go.layer = pl >= 0 ? pl : 20; // same physics layer as the player / map walls
+        go.layer = pl >= 0 ? pl : 20;
         var e = go.AddComponent<Enemy>();
         e.spawnLayer = pl >= 0 ? layerName : GameState.ActorLayer;
         e.Setup(kind, hpScale, speedScale);
@@ -105,7 +104,6 @@ public class Enemy : MonoBehaviour
         col.radius = Radius / bodyScale;
         col.sharedMaterial = slick;
 
-        // rings fly through enemies (they damage them in TenRing.FixedUpdate)
         foreach (var r in TenRing.All) if (r != null) r.IgnoreCollider(col);
 
         var p = GameObject.FindWithTag("Player");
@@ -134,7 +132,6 @@ public class Enemy : MonoBehaviour
 
     void LateUpdate()
     {
-        // the Cainos stair triggers re-sort every child sprite; keep the health bar on top
         if (barRenderers != null)
             foreach (var b in barRenderers) if (b != null) b.sortingLayerName = GameState.TopLayer;
     }
@@ -150,7 +147,6 @@ public class Enemy : MonoBehaviour
         Transform pt = Coop.Target(playerT, pos);   // co-op: chase whichever hero is closer
         Vector2 target = pt.position;
 
-        // ---- wasp: wind up, then dash straight at where you were ----
         if (kind == EnemyKind.Wasp)
         {
             if (dashState == 0 && Time.time >= nextDash && (target - pos).sqrMagnitude < 36f)
@@ -184,14 +180,11 @@ public class Enemy : MonoBehaviour
             else desired = (pt != playerT) ? Nav.DirectionPartner(pos, target, Radius * 0.8f) : Nav.Direction(pos, target, Radius * 0.8f);
         }
 
-        // stuck on a corner / prop? sidestep for a moment
         stuckTime += ((pos - lastPos).magnitude < speed * Time.fixedDeltaTime * 0.2f) ? Time.fixedDeltaTime : -stuckTime;
         lastPos = pos;
         if (stuckTime > 0.4f)
         {
             stuckTime = 0f;
-            // 1st time: slide sideways along the obstacle. Stuck again within 3s: recompute the route now and, if the enemy
-            // is not on the walkable grid (pushed into a prop / corner), walk it back to the nearest walkable cell.
             stuckCount = (Time.time - lastStuckAt < 3f) ? stuckCount + 1 : 1;
             lastStuckAt = Time.time;
             sideStep = new Vector2(-desired.y, desired.x) * (Random.value < 0.5f ? -1f : 1f);
@@ -208,7 +201,6 @@ public class Enemy : MonoBehaviour
         Vector2 dir = desired;
         if (Time.time < sideUntil) dir = (dir * 0.3f + sideStep).normalized;
 
-        // personal space: a crowd spreads out around obstacles instead of stacking on one spot
         Vector2 sep = Vector2.zero;
         for (int i = 0; i < All.Count; i++)
         {
@@ -253,7 +245,6 @@ public class Enemy : MonoBehaviour
         if (hp <= 0f) Die();
     }
 
-    // ------------------------------------------------------------------ boss behaviour: slam + summon + enrage
     int bossState;                 // 0 chase, 1 slam wind-up
     float bossStateUntil, nextSlam = -1f, nextSummon = -1f;
     public bool Enraged { get { return hp < maxHp * 0.5f; } }

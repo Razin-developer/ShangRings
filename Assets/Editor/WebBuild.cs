@@ -4,7 +4,7 @@ using UnityEngine;
 
 public static class WebBuild
 {
-    [MenuItem("Rebound Rumble/Build WebGL")]
+    [MenuItem("Shang-Rings/Build WebGL")]
     public static void Build()
     {
         PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Gzip;

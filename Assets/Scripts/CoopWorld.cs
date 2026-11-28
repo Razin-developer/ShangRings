@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Hero suits: 3 costumes x 4 colour variants = 12 suits (variant = a tint over the costume art).</summary>
 public static class Suits
 {
     public const int Costumes = 3, Variants = 4, Count = 12;
@@ -16,7 +15,6 @@ public static class Suits
     public static Color Tint(int suit) { return VariantTint[VariantOf(suit)]; }
 }
 
-/// <summary>Procedural art for co-op: the blue ring (the guest's rings) is the gold ring recoloured.</summary>
 public static class CoopArt
 {
     public static readonly Color Gold = new Color(1f, 0.82f, 0.25f);
@@ -66,38 +64,37 @@ public static class CoopArt
     }
 }
 
-/// <summary>Host side: the guest's body in the host's world. Enemies hurt it; hits come out of the shared hearts.</summary>
 public class RemoteBody : MonoBehaviour
 {
     public bool Guard;
+    public int Skill;
     float invulnUntil;
+    public void Invuln(float secs) { invulnUntil = Mathf.Max(invulnUntil, Time.time + secs); }
 
     public void Damage(int amount, Vector2 away)
     {
-        if (!GameState.Active || Time.time < invulnUntil) return;
+        if (!GameState.Active || Time.time < invulnUntil || Skill != 0 || CoopDown.GuestOut) return;
         if (Boosts.Aegis) { invulnUntil = Time.time + 0.2f; return; }
         if (Guard) { invulnUntil = Time.time + 0.25f; Guard_Blocked(); return; }
         invulnUntil = Time.time + 1.0f;
-        GameState.PlayerHp = Mathf.Max(0, GameState.PlayerHp - amount);
         Coop.SendHurt(away);
         Vector3 c = transform.position + Vector3.up * 0.4f;
         Vfx.Burst(c, new Color(0.35f, 0.65f, 1f), 14, 4.5f, 0.18f, 0.45f);
         Fx.Blood(c, away, 10, false);
         Sfx.Play("hurt", 0.7f, 1.15f);
-        if (GameState.PlayerHp <= 0) GameState.GameOver();
+        CoopDown.HurtGuest(amount);
     }
 
     void Guard_Blocked() { global::Guard.Blocked(transform.position + Vector3.up * 0.4f); }
 }
 
-/// <summary>The other player's hero. Host: a real body (kinematic) driven by the guest's messages. Guest: only a picture of the host.</summary>
 public class RemoteAvatar : MonoBehaviour
 {
     const int CellW = 40, CellH = 44;
     public string user = "";
     public int suit;
     public bool physical;
-    public bool WantThrow, WantVolley;
+    public bool WantThrow, WantVolley, down;
     public RemoteBody Body;
     public int Layer;
 
@@ -154,7 +151,7 @@ public class RemoteAvatar : MonoBehaviour
             Body = gameObject.AddComponent<RemoteBody>();
             gameObject.layer = 20;
             var p = GameObject.FindWithTag("Player");
-            if (p != null) foreach (var c in p.GetComponentsInChildren<Collider2D>()) Physics2D.IgnoreCollision(col, c);   // the two heroes walk through each other
+            if (p != null) foreach (var c in p.GetComponentsInChildren<Collider2D>()) Physics2D.IgnoreCollision(col, c);
         }
     }
 
@@ -199,7 +196,7 @@ public class RemoteAvatar : MonoBehaviour
         sr.sortingLayerName = "Layer " + (Layer + 1);
         sr.sortingOrder = 2;
         Color tint = Suits.Tint(suit);
-        sr.color = GameState.Over ? new Color(0.4f, 0.4f, 0.45f) : tint;
+        sr.color = (GameState.Over || down) ? new Color(0.4f, 0.4f, 0.45f) : tint;
         if (sets[0][0] == null) return;
 
         bool moving = vel.sqrMagnitude > 0.4f;
@@ -225,7 +222,6 @@ public class RemoteAvatar : MonoBehaviour
     }
 }
 
-/// <summary>Host side blue ring thrown by the guest. Hunts the nearest enemy, ricochets off walls, boomerangs home.</summary>
 public class CoopRing : MonoBehaviour
 {
     public static readonly List<CoopRing> All = new List<CoopRing>();
@@ -411,7 +407,6 @@ public class CoopRing : MonoBehaviour
     }
 }
 
-/// <summary>Guest side: a picture of one host enemy, moved by snapshots.</summary>
 public class EnemyGhost : MonoBehaviour
 {
     public int kind;
@@ -434,7 +429,6 @@ public class EnemyGhost : MonoBehaviour
         new Color(0.3f, 0.7f, 0.8f), new Color(1f, 0.85f, 0.2f), new Color(0.7f, 0.45f, 1f)
     };
 
-    // enum order used on the wire: EnemyKind { Slime, Bat, Golem, Ant, Beetle, Wasp, Boss }
     public static EnemyGhost Create(int kind, Vector2 pos)
     {
         kind = Mathf.Clamp(kind, 0, 6);
@@ -490,8 +484,6 @@ public class EnemyGhost : MonoBehaviour
     }
 }
 
-/// <summary>Guest side: a flying ring (gold = host, blue = guest). Snapshots only give its position ~20x a second,
-/// so it glides toward the newest position, extrapolates along its velocity, has a trail and sparks when it reaches an enemy.</summary>
 public class RingGhost : MonoBehaviour
 {
     SpriteRenderer vsr, gsr;
@@ -581,7 +573,6 @@ public class RingGhost : MonoBehaviour
         visual.localScale = new Vector3(s * flip, s, 1f);
         glow.localScale = Vector3.one * GS.S * (1.1f + Mathf.Sin(Time.time * 18f + seed) * 0.15f);
 
-        // same impact feel the host gets when a ring reaches an enemy
         if (Time.time - lastSpark > 0.4f && Coop.GhostNear(cur, 0.45f * GS.S + 0.2f))
         {
             lastSpark = Time.time;
@@ -594,7 +585,6 @@ public class RingGhost : MonoBehaviour
     }
 }
 
-/// <summary>Guest side: the boost orb the host sees.</summary>
 public class PickupGhost : MonoBehaviour
 {
     public static PickupGhost Create(Vector2 pos, int kind, int lay)

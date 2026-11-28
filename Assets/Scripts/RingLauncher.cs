@@ -2,11 +2,6 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Auto-attached to the Player. Owns the rings.
-/// Click / hold (or Space): throw ONE ring at a time with a short delay - all 10 can be out at once.
-/// Right click / Q: VOLLEY - throw 5 rings together in a fan. Strong, so it has a long cooldown.
-/// </summary>
 public class RingLauncher : MonoBehaviour
 {
     public const int MaxOut = TenRing.Total;
@@ -40,7 +35,7 @@ public class RingLauncher : MonoBehaviour
 
     void OnDestroy() { GameState.OnRunStart -= OnRunStart; }
 
-    void OnRunStart() { nextThrow = Time.time + 0.5f; volleyReadyAt = 0f; } // ignore the click that pressed PLAY / RETRY
+    void OnRunStart() { nextThrow = Time.time + 0.5f; volleyReadyAt = 0f; }
 
     void Update()
     {
@@ -49,7 +44,7 @@ public class RingLauncher : MonoBehaviour
             foreach (var r in TenRing.All) if (r != null && r.State != TenRing.RingState.Orbit) r.ForceOrbit();
             return;
         }
-        if (!GameState.Active || Time.time < nextThrow || Coop.IsGuest) return;
+        if (!GameState.Active || Time.time < nextThrow || Coop.IsGuest || CoopDown.MeDown) return;
 
         if ((InputHub.RightHeld && !TouchControls.Active) || InputHub.Held(KeyCode.Q) || TouchControls.VolleyHeld)
         {
@@ -110,7 +105,6 @@ public class RingLauncher : MonoBehaviour
         }
     }
 
-    /// <summary>Roughly toward the closest enemy (with a random offset up to `spread` degrees), or anywhere if none.</summary>
     Vector2 ChooseDirection(float spread)
     {
         Enemy nearest = null;

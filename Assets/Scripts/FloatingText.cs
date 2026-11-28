@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>World-anchored popup text (damage numbers, rewards). Drawn by GameUI.</summary>
 public static class FloatingText
 {
     public struct Item { public Vector2 pos; public string text; public Color color; public float age, life; public int size; }

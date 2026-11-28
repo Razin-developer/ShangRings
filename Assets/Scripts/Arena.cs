@@ -1,14 +1,9 @@
 using UnityEngine;
 
-/// <summary>
-/// Closed rectangular arena. Builds four solid, perfectly bouncy walls around the current map's bounds.
-/// Created automatically when the scene loads.
-/// </summary>
 public class Arena : MonoBehaviour
 {
     public static Arena Instance { get; private set; }
 
-    // The original map's inner edge: x -12..16, y -13..21.
     public const float MinX = -12f, MinY = -13f, Width = 28f, Height = 34f;
     const float WallThickness = 3f;
 
@@ -33,13 +28,11 @@ public class Arena : MonoBehaviour
     {
         Instance = this;
         BounceMaterial = new PhysicsMaterial2D("ArenaBounce") { bounciness = 1f, friction = 0f };
-        // the scene's own "Arena Walls" are replaced by walls we rebuild for whichever map is active
         var old = GameObject.Find("Arena Walls");
         if (old != null) old.SetActive(false);
         Rebuild(new Rect(MinX, MinY, Width, Height));
     }
 
-    /// <summary>Move the arena to a new map's bounds.</summary>
     public static void SetBounds(Rect r)
     {
         if (Instance == null) Install();
@@ -54,7 +47,6 @@ public class Arena : MonoBehaviour
         wallsRoot.SetParent(transform, false);
         Vector2 center = Bounds.center;
         float hw = r.width / 2f, hh = r.height / 2f, t = WallThickness;
-        // Walls sit just outside the inner rectangle so the playable area is exactly the bounds.
         MakeWall("Wall Top",    center + new Vector2(0,  hh + t / 2f), new Vector2(r.width + t * 2f, t));
         MakeWall("Wall Bottom", center + new Vector2(0, -hh - t / 2f), new Vector2(r.width + t * 2f, t));
         MakeWall("Wall Left",   center + new Vector2(-hw - t / 2f, 0), new Vector2(t, r.height));
@@ -71,7 +63,6 @@ public class Arena : MonoBehaviour
         col.sharedMaterial = BounceMaterial;
     }
 
-    /// <summary>Clamp a point inside the arena, keeping `margin` units from the walls.</summary>
     public Vector2 Clamp(Vector2 p, float margin = 0f)
     {
         return new Vector2(

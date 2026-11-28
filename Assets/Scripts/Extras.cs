@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// Rune Pillars (the "PF Props - Rune Pillar" props already in the map): walk near one to ATTUNE it,
-/// then press T (or click the HUD button) to teleport to it from anywhere. 15 second cooldown.
-/// </summary>
 public class RunePillars : MonoBehaviour
 {
     public const float Cooldown = 15f;
@@ -14,7 +10,7 @@ public class RunePillars : MonoBehaviour
     static RunePillars inst;
 
     public static float CooldownLeft { get { return Mathf.Max(0f, readyAt - Time.time); } }
-    public static bool CanUse { get { return GameState.Active && Attuned > 0 && CooldownLeft <= 0f; } }
+    public static bool CanUse { get { return GameState.Active && !CoopDown.MeDown && Attuned > 0 && CooldownLeft <= 0f; } }
 
     class Pillar
     {
@@ -38,7 +34,6 @@ public class RunePillars : MonoBehaviour
         GameState.OnReturnToMenu += ResetRun;
     }
 
-    /// <summary>The map changed: forget the old pillars and look again (the one nearest the player's start is kept).</summary>
     public static void Rescan() { if (inst != null) inst.Discover(); }
 
     void Discover()
@@ -74,7 +69,6 @@ public class RunePillars : MonoBehaviour
             }
             pillars.Add(pl);
         }
-        // only ONE rune pillar: keep the one nearest the player's start, remove the rest
         if (pillars.Count > 1)
         {
             Vector2 sp = player != null ? (Vector2)player.position : Vector2.zero;
@@ -137,7 +131,6 @@ public class RunePillars : MonoBehaviour
     bool DoTeleport()
     {
         if (!CanUse || player == null) return false;
-        // pick the attuned pillar that is safest (farthest from the nearest enemy), but not the one we are already standing at
         Pillar best = null; float bestScore = -1f;
         Vector2 pp = player.position;
         foreach (var p in pillars)
@@ -180,7 +173,6 @@ public class RunePillars : MonoBehaviour
     }
 }
 
-/// <summary>A golden arrow that circles the player and always points at the exit portal.</summary>
 public class PortalArrow : MonoBehaviour
 {
     public static float Distance = -1f;

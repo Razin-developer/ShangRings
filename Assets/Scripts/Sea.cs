@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Deep blue sea behind and around the map, with small 2D waves of random size and power rolling by.</summary>
 public class Sea : MonoBehaviour
 {
     const int MaxWaves = 34;
@@ -85,7 +84,7 @@ public class Sea : MonoBehaviour
     void Update()
     {
         if (cam == null || crest == null) return;
-        float dt = Time.unscaledDeltaTime;   // keep rolling while the menu / pause is open
+        float dt = Time.unscaledDeltaTime;
         nextSpawn -= dt;
         if (nextSpawn <= 0f && waves.Count < MaxWaves) { Spawn(); nextSpawn = Random.Range(0.05f, 0.18f); }
 

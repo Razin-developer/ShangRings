@@ -2,11 +2,6 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// The opening story: ten shots, about four minutes, built from code-painted silhouette layers (parallax), glows,
-/// particles, a synthesised score, letterbox bars, vignette, film grain and a typing-text narrator.
-/// It runs on its own camera far from the arena, so it never touches the game world. Hold ESC (or press SKIP) to skip.
-/// </summary>
 public class Cinematic : MonoBehaviour
 {
     public static bool Active;
@@ -25,7 +20,6 @@ public class Cinematic : MonoBehaviour
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { inst = null; Active = false; }
 
-    // ------------------------------------------------------------------ data
     class Line { public float at, extra, typeDur, hold; public string text; public float[] cum; public int ticked; public bool voPlayed; }
     class Shot { public string name; public float dur; public Action build; public Action<float> tick; public Line[] lines; public Color grade; public bool fadeOut = true; }
     class Lyr { public Transform t; public SpriteRenderer sr; public Vector2 pos; public float par; }
@@ -64,7 +58,6 @@ public class Cinematic : MonoBehaviour
     static float Ease(float k) { k = Mathf.Clamp01(k); return k * k * (3f - 2f * k); }
     static float K(float t, float a, float b) { return Mathf.Clamp01((t - a) / (b - a)); }
 
-    // ------------------------------------------------------------------ lifecycle
     void Awake()
     {
         stage = new GameObject("CineStage").transform;
@@ -138,7 +131,6 @@ public class Cinematic : MonoBehaviour
         ClearShot();
     }
 
-    // ------------------------------------------------------------------ helpers: layers
     Sprite SpriteOf(Cv c, float worldW, float pivotY, bool smooth)
     {
         var tex = c.Done(!smooth);
@@ -162,13 +154,11 @@ public class Cinematic : MonoBehaviour
 
     void Place(Lyr l) { l.t.localPosition = new Vector3(l.pos.x + camOff.x * (1f - l.par), l.pos.y + camOff.y * (1f - l.par), 0f); }
 
-    /// <summary>Silhouette layer, `worldW` units wide, pixel-sharp.</summary>
     Lyr Sil(Cv c, float worldW, float x, float y, float par, int order, Color tint, float pivotY = 0.5f)
     {
         return AddSprite(SpriteOf(c, worldW, pivotY, false), x, y, par, order, tint, 1f, 1f);
     }
 
-    /// <summary>Smooth full-size backdrop stretched to wW x wH world units.</summary>
     Lyr Bg(Cv c, float wW, float wH, float par, int order, Color tint, float x = 0f, float y = 0f)
     {
         var tex = c.Done(false);
@@ -232,7 +222,6 @@ public class Cinematic : MonoBehaviour
     void Shake(float a) { shakeAmp = Mathf.Max(shakeAmp, a); }
     void Flash(Color c, float a) { flashCol = c; flash = a; }
 
-    // ------------------------------------------------------------------ shot list
     static Line L(float at, string s)
     {
         var l = new Line { at = at, text = s, cum = CharTimes(s) };
@@ -311,7 +300,6 @@ public class Cinematic : MonoBehaviour
         if (cb != null) cb();
     }
 
-    // ------------------------------------------------------------------ per-frame
     void Update()
     {
         if (finishing || shots == null) return;
@@ -325,7 +313,6 @@ public class Cinematic : MonoBehaviour
 
         if (InputHub.Pressed(KeyCode.M)) GameSettings.ToggleMute();
 
-        // click / space completes the current text line (then fast-forwards its hold)
         if (InputHub.Pressed(KeyCode.Space) || InputHub.Pressed(KeyCode.Return) || InputHub.MouseDown) AdvanceLine();
 
         if (shotT >= shotDur) { StartShot(shotIdx + 1); if (finishing) return; }
@@ -404,7 +391,6 @@ public class Cinematic : MonoBehaviour
         }
     }
 
-    // ------------------------------------------------------------------ gui
     void R(Rect r, Color c) { var o = GUI.color; GUI.color = c; GUI.DrawTexture(r, white); GUI.color = o; }
 
     void MakeStyles()
@@ -490,7 +476,7 @@ public class Cinematic : MonoBehaviour
         // title card
         if (shotIdx == shots.Count - 1)
         {
-            const string title = "REBOUND RUMBLE";
+            const string title = "SHANG-RINGS";
             int n = Mathf.Clamp(Mathf.CeilToInt(titleK * title.Length), 0, title.Length);
             string shown = title.Substring(0, n);
             big.normal.textColor = Color.white;
@@ -515,8 +501,6 @@ public class Cinematic : MonoBehaviour
         GUI.matrix = old;
     }
 
-    // ================================================================== SHOTS
-    // ---- 0: prologue (dark sky, wind, one line)
     Lyr s0Ridge, s0Stars;
     void B0()
     {
@@ -667,7 +651,6 @@ public class Cinematic : MonoBehaviour
         audio.heartPitch = 0.75f; audio.dronePitch = 0.9f + 0.2f * (t / shotDur);
     }
 
-    // ---- 3: centuries (time-lapse, the Ringbearer never changes)
     Lyr s3Sky, s3Sun, s3Halo, s3Stars, s3Ridge, s3Man, s3Glow;
     Lyr[] s3City = new Lyr[3], s3Win = new Lyr[3], s3Fire = new Lyr[3];
     Amb[] s3Ember = new Amb[3];
@@ -778,7 +761,6 @@ public class Cinematic : MonoBehaviour
         audio.Mix(0.04f, 0f, 0.1f, 0.55f);
     }
 
-    // ---- 5: the choice (hands, rings come off, hands age)
     Lyr[] s5Ring = new Lyr[10], s5Glow = new Lyr[10];
     Lyr[] s5Hand = new Lyr[2], s5Old = new Lyr[2];
     Lyr s5Mira, s5Warm, s5Bloom;

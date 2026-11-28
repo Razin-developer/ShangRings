@@ -1,10 +1,5 @@
 using UnityEngine;
 
-/// <summary>
-/// On-screen controls for phones/tablets (and touch laptops): a floating joystick on the left half,
-/// THROW / VOLLEY / GUARD / TELEPORT buttons on the right. Feeds InputHub, RingLauncher, Guard and the rune teleport.
-/// Turns itself off again as soon as a keyboard key is used.
-/// </summary>
 public class TouchControls : MonoBehaviour
 {
     public static bool Active;
@@ -43,7 +38,6 @@ public class TouchControls : MonoBehaviour
 
     void Update()
     {
-        // keyboard use switches touch controls off on touch laptops (phones keep them on)
         if (!Application.isMobilePlatform && touchSeen &&
             (InputHub.Held(KeyCode.W) || InputHub.Held(KeyCode.A) || InputHub.Held(KeyCode.S) || InputHub.Held(KeyCode.D) || InputHub.Held(KeyCode.Space) || InputHub.Held(KeyCode.E) || InputHub.Held(KeyCode.Q)))
             touchSeen = false;
@@ -76,7 +70,6 @@ public class TouchControls : MonoBehaviour
             if (Hit(BDash, p)) { dash = true; continue; }
             if (Hit(BFly, p)) { fly = true; continue; }
 
-            // a new finger in the lower-left zone becomes the joystick
             if (stickId < 0 && t.phase == TouchPhase.Began && p.x < W * 0.5f && p.y > H * 0.30f)
             {
                 stickId = t.fingerId; stickBase = p; stickKnob = p; stickAlive = true;
@@ -88,7 +81,7 @@ public class TouchControls : MonoBehaviour
             float R = H * 0.12f;
             Vector2 d = (stickKnob - stickBase) / R;
             d.y = -d.y;                                  // screen y is down, world y is up
-            if (d.magnitude > 1f) { d.Normalize(); stickBase = stickKnob - new Vector2(d.x, -d.y) * R; }   // base follows when dragged past the edge
+            if (d.magnitude > 1f) { d.Normalize(); stickBase = stickKnob - new Vector2(d.x, -d.y) * R; }
             Move = d.magnitude < 0.18f ? Vector2.zero : d;
         }
         TeleportPressed = tp && !tpWas;

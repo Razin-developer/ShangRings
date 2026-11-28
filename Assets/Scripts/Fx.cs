@@ -1,7 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>Extra cinematic effects: crescent slashes, rising soul wisps, ring sparks, dust.</summary>
 public static class Fx
 {
     static Sprite crescent;
@@ -30,7 +29,6 @@ public static class Fx
         }
     }
 
-    /// <summary>A bright crescent swoosh pointing along dir (throws, impacts).</summary>
     public static void Slash(Vector2 pos, Vector2 dir, Color color, float size = 0.8f, float life = 0.2f)
     {
         size *= GS.S;
@@ -44,7 +42,6 @@ public static class Fx
         go.AddComponent<FxAnim>().Init(life, size * 0.7f, size * 1.25f, color, Vector2.zero, 0f);
     }
 
-    /// <summary>Soul wisps drifting upward (Soul Eater death).</summary>
     public static void Wisps(Vector2 pos, Color color, int count = 8)
     {
         count = Mathf.Max(2, Mathf.RoundToInt(count * GameSettings.ParticleScale));
@@ -60,7 +57,6 @@ public static class Fx
         }
     }
 
-    /// <summary>Blood spurt + ground splatter. `splat` = big death splash. `soul` = Soul Eater (pink-violet) blood.</summary>
     public static void Blood(Vector2 pos, Vector2 dir, int count, bool splat, bool soul = false)
     {
         Color c = soul ? new Color(0.85f, 0.15f, 0.5f) : new Color(0.72f, 0.05f, 0.08f);
@@ -69,7 +65,6 @@ public static class Fx
         Splat(pos + (dir.sqrMagnitude > 0.001f ? dir.normalized * 0.2f : Vector2.zero), c, splat ? 7 : 3, splat ? 0.7f : 0.35f);
     }
 
-    /// <summary>Little blood squares left on the ground; they fade after several seconds.</summary>
     public static void Splat(Vector2 pos, Color c, int n, float radius)
     {
         n = Mathf.Max(1, Mathf.RoundToInt(n * GameSettings.ParticleScale));
@@ -89,7 +84,6 @@ public static class Fx
         }
     }
 
-    /// <summary>A column of light (player entrance, rune teleport).</summary>
     public static void Beam(Vector2 pos, Color color)
     {
         var go = new GameObject("Beam");
@@ -107,7 +101,6 @@ public static class Fx
         Vfx.Burst(pos, new Color(0.78f, 0.7f, 0.55f, 0.8f), count, 0.9f, 0.1f, 0.3f);
     }
 
-    /// <summary>Persistent spark emitter for a flying ring (toggle with emission.enabled).</summary>
     public static ParticleSystem AttachSparks(Transform parent)
     {
         var go = new GameObject("Sparks");
@@ -138,7 +131,6 @@ public static class Fx
     }
 }
 
-/// <summary>Tiny tween: scale from→to, fade out, drift, optional sway. Destroys itself.</summary>
 public class FxAnim : MonoBehaviour
 {
     public Vector2 stretch = Vector2.one;

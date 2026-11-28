@@ -1,10 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-/// <summary>
-/// "PF Props - Statue 01" becomes a blessing shrine: walk up to the statue and it grants a boost, then recharges.
-/// Each statue on a map offers a different blessing (Life, Might, Gale, Ward, Storm).
-/// </summary>
 public class Shrine : MonoBehaviour
 {
     enum Kind { Life, Might, Gale, Ward, Storm }
@@ -35,7 +31,6 @@ public class Shrine : MonoBehaviour
         switch (k) { case Kind.Life: return new Color(1f, 0.35f, 0.45f); case Kind.Might: return new Color(1f, 0.6f, 0.15f); case Kind.Gale: return new Color(0.4f, 1f, 0.7f); case Kind.Ward: return new Color(0.45f, 0.75f, 1f); default: return new Color(0.8f, 0.5f, 1f); }
     }
 
-    /// <summary>Find every statue in the active map and turn it into a shrine. Safe to call again.</summary>
     public static void Scan()
     {
         All.Clear();
@@ -61,7 +56,7 @@ public class Shrine : MonoBehaviour
     {
         kind = k;
         var own = new List<SpriteRenderer>();
-        foreach (var r in GetComponentsInChildren<SpriteRenderer>()) if (r != null && r.sprite != GameAssets.Glow) own.Add(r);   // ignore our own glow from an earlier scan
+        foreach (var r in GetComponentsInChildren<SpriteRenderer>()) if (r != null && r.sprite != GameAssets.Glow) own.Add(r);
         if (own.Count == 0) return;
         sprites = own.ToArray();
         Bounds b = sprites[0].bounds;
