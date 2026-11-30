@@ -287,6 +287,8 @@ public static class Nav
         return true;
     }
 
+    public static bool Clear(Vector2 a, Vector2 b, float radius) { return LineClear(a, b, radius); }
+
     public static Vector2 Direction(Vector2 pos, Vector2 target, float radius) { return DirField(dist, pos, target, radius); }
 
     public static bool StairDirection(Vector2 pos, int layer, bool up, float radius, out Vector2 dir)

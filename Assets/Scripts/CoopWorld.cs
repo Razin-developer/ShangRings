@@ -457,7 +457,7 @@ public class EnemyGhost : MonoBehaviour
         Hp01 = h;
     }
 
-    public void SetLayer(int lay) { if (sr != null) sr.sortingLayerName = "Layer " + (Mathf.Clamp(lay, 0, 2) + 1); }
+    public void SetLayer(int lay) { if (sr != null) sr.sortingLayerName = (Flags & 4) != 0 ? GameState.TopLayer : "Layer " + (Mathf.Clamp(lay, 0, 2) + 1); }
 
     public void Die()
     {

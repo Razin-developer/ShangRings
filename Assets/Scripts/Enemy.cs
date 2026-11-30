@@ -15,7 +15,8 @@ public class Enemy : MonoBehaviour
     public int Id;
     static int nextId;
     public Vector2 Pos { get { return rb != null ? rb.position : (Vector2)transform.position; } }
-    public int Flags { get { return ((dashState == 1 || bossState == 1) ? 1 : 0) | ((kind == EnemyKind.Boss && Enraged) ? 2 : 0); } }
+    public int Flags { get { return ((dashState == 1 || bossState == 1) ? 1 : 0) | ((kind == EnemyKind.Boss && Enraged) ? 2 : 0) | (IsFlyer ? 4 : 0); } }
+    public bool IsFlyer { get { return kind == EnemyKind.Bat || kind == EnemyKind.Wasp; } }
 
     float speed, hp, maxHp, bodyScale, seed, nextPath, flashUntil, stuckTime, sideUntil;
     int damage, score;
@@ -34,6 +35,15 @@ public class Enemy : MonoBehaviour
     int dashState;               // wasp: 0 chase, 1 wind-up, 2 dash
     float dashUntil, nextDash;
     static PhysicsMaterial2D slick;
+
+    // Flyers glide over the map: they ignore walls, trees and floors (not the map edge).
+    static readonly List<Collider2D> solids = new List<Collider2D>();
+    static float solidsAt = -99f;
+    Collider2D body; float ignoredAt = -1f;
+
+    // Walkers that make no progress for 5s head off somewhere else for a few seconds.
+    const float IdleLimit = 5f, WanderTime = 3.5f;
+    Vector2 idleAnchor, wanderDir; float idleSince, wanderUntil, wanderFromDist;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     static void ResetStatics() { All.Clear(); slick = null; Boss = null; nextId = 0; }
@@ -90,7 +100,7 @@ public class Enemy : MonoBehaviour
 
         sr = gameObject.AddComponent<SpriteRenderer>();
         sr.sprite = frames[0];
-        sr.sortingLayerName = spawnLayer;
+        sr.sortingLayerName = IsFlyer ? GameState.TopLayer : spawnLayer;
         sr.sortingOrder = kind == EnemyKind.Boss ? 3 : 2;
 
         if (slick == null) slick = new PhysicsMaterial2D("EnemySlick") { friction = 0f, bounciness = 0f };
@@ -103,6 +113,7 @@ public class Enemy : MonoBehaviour
         var col = gameObject.AddComponent<CircleCollider2D>();
         col.radius = Radius / bodyScale;
         col.sharedMaterial = slick;
+        body = col;
 
         foreach (var r in TenRing.All) if (r != null) r.IgnoreCollider(col);
 
@@ -147,6 +158,9 @@ public class Enemy : MonoBehaviour
         Transform pt = Coop.Target(playerT, pos);   // co-op: chase whichever hero is closer
         Vector2 target = pt.position;
 
+        if (IsFlyer) Glide(pt);
+        else IdleWatch(pos, target);
+
         if (kind == EnemyKind.Wasp)
         {
             if (dashState == 0 && Time.time >= nextDash && (target - pos).sqrMagnitude < 36f)
@@ -176,7 +190,9 @@ public class Enemy : MonoBehaviour
             nextPath = Time.time + 0.15f;
             int pl = pt.gameObject.layer, el = gameObject.layer;
             Vector2 sd;
-            if (pl != el && pl >= 20 && el >= 20 && Nav.StairDirection(pos, el, pl > el, Radius * 0.8f, out sd)) desired = sd;   // other level: walk to the stairs first
+            if (IsFlyer) desired = (target - pos).normalized;                      // straight at the hero, whatever is in between
+            else if (Time.time < wanderUntil) desired = wanderDir;
+            else if (pl != el && pl >= 20 && el >= 20 && Nav.StairDirection(pos, el, pl > el, Radius * 0.8f, out sd)) desired = sd;   // other level: walk to the stairs first
             else desired = (pt != playerT) ? Nav.DirectionPartner(pos, target, Radius * 0.8f) : Nav.Direction(pos, target, Radius * 0.8f);
         }
 
@@ -219,6 +235,53 @@ public class Enemy : MonoBehaviour
 
         knock = Vector2.Lerp(knock, Vector2.zero, 8f * Time.fixedDeltaTime);
         rb.linearVelocity = dir * spd + knock;
+    }
+
+    void Glide(Transform hero)
+    {
+        if (Time.time - solidsAt > 4f)
+        {
+            solidsAt = Time.time; solids.Clear();
+            foreach (var c in Object.FindObjectsByType<Collider2D>())
+            {
+                if (c == null || c.isTrigger) continue;
+                if (c.attachedRigidbody != null && c.attachedRigidbody.bodyType != RigidbodyType2D.Static) continue;
+                if (c.transform.parent != null && c.transform.parent.name.StartsWith("Arena Walls")) continue;
+                solids.Add(c);
+            }
+        }
+        if (ignoredAt != solidsAt && body != null)
+        {
+            ignoredAt = solidsAt;
+            for (int i = 0; i < solids.Count; i++) if (solids[i] != null) Physics2D.IgnoreCollision(body, solids[i], true);
+        }
+        if (hero.gameObject.layer != gameObject.layer) gameObject.layer = hero.gameObject.layer;   // so it can touch the hero on any floor
+    }
+
+    void IdleWatch(Vector2 pos, Vector2 target)
+    {
+        float toHero = (target - pos).magnitude;
+        if ((pos - idleAnchor).sqrMagnitude > 0.25f * GS.S * GS.S || toHero < Radius + 1.5f * GS.S) { idleAnchor = pos; idleSince = Time.time; }
+        if (Time.time < wanderUntil)
+        {
+            if (toHero < wanderFromDist - 2f * GS.S) wanderUntil = 0f;       // the hero came closer: chase again
+            return;
+        }
+        if (Time.time - idleSince < IdleLimit) return;
+
+        idleSince = Time.time; idleAnchor = pos; wanderFromDist = toHero;
+        Vector2 toward = (target - pos).normalized;
+        float start = Random.value * 360f;
+        for (int pass = 0; pass < 2; pass++)
+            for (int i = 0; i < 12; i++)
+            {
+                float a = (start + i * 30f) * Mathf.Deg2Rad;
+                Vector2 d = new Vector2(Mathf.Cos(a), Mathf.Sin(a));
+                if (Vector2.Dot(d, toward) > 0.6f) continue;
+                if (!Nav.Clear(pos, pos + d * (pass == 0 ? 3.5f : 1.8f) * GS.S, Radius * 0.9f)) continue;
+                wanderDir = d; wanderUntil = Time.time + WanderTime; nextPath = 0f;
+                return;
+            }
     }
 
     void OnCollisionStay2D(Collision2D c)

@@ -26,6 +26,22 @@ The small server for it is in `multiplayer-server/`.
 2. Open `Assets/Scenes/GameScene.unity`
 3. Press Play
 
+## Scenes
+
+`GameScene` is the main scene (the world, player, enemies). It is always loaded.
+Each menu screen is its own scene that opens on top of it:
+
+- `SplashScene` - intro
+- `LoadingScene` - preloads art and sounds
+- `LoginScene` - sign in / register / play offline
+- `HomeScene` - main menu
+- `LeaderboardScene`
+- `SettingsScene`
+- `CoopLobbyScene` - rooms and friends for co-op
+
+`SceneFlow` opens and closes them, and all of them are in Build Settings (menu: SHANG-RINGS > 1. Add scenes to Build Settings).
+Story, tutorial and the pause/game over screens are still part of the main scene.
+
 ## Folders
 
 - `Assets/Scripts` - game code

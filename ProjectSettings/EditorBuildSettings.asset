@@ -8,4 +8,25 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/GameScene.unity
     guid: 8c9cfa26abfee488c85f1582747f6a02
+  - enabled: 1
+    path: Assets/Scenes/SplashScene.unity
+    guid: e554933290b69221c539aa88a81365d3
+  - enabled: 1
+    path: Assets/Scenes/LoadingScene.unity
+    guid: d8318f0d878079116cc0ea5adcfc114f
+  - enabled: 1
+    path: Assets/Scenes/LoginScene.unity
+    guid: 7be130243b074cb68c7d7df6b7c08dca
+  - enabled: 1
+    path: Assets/Scenes/HomeScene.unity
+    guid: 6bd45cd8bada8766ad450aa80fbcde16
+  - enabled: 1
+    path: Assets/Scenes/LeaderboardScene.unity
+    guid: f7a4c813a1ac25d953ed04bc1958ad4b
+  - enabled: 1
+    path: Assets/Scenes/SettingsScene.unity
+    guid: 53f0bddafa931275d09a641d90d43381
+  - enabled: 1
+    path: Assets/Scenes/CoopLobbyScene.unity
+    guid: 3170057202d769220b1e77aedea6cada
   m_configObjects: {}

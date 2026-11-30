@@ -5,13 +5,22 @@ using UnityEngine;
 
 public static class BuildTools
 {
-    const string ScenePath = "Assets/Scenes/GameScene.unity";
+    // GameScene must stay first: it holds the world, the menu screens load on top of it.
+    static readonly string[] ScenePaths =
+    {
+        "Assets/Scenes/GameScene.unity",
+        "Assets/Scenes/SplashScene.unity", "Assets/Scenes/LoadingScene.unity", "Assets/Scenes/LoginScene.unity",
+        "Assets/Scenes/HomeScene.unity", "Assets/Scenes/LeaderboardScene.unity",
+        "Assets/Scenes/SettingsScene.unity", "Assets/Scenes/CoopLobbyScene.unity"
+    };
 
-    [MenuItem("SHANG-RINGS/1. Add GameScene to Build Settings")]
+    [MenuItem("SHANG-RINGS/1. Add scenes to Build Settings")]
     public static void AddScene()
     {
-        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(ScenePath, true) };
-        Debug.Log("[Build] GameScene is now in Build Settings.");
+        var list = new EditorBuildSettingsScene[ScenePaths.Length];
+        for (int i = 0; i < list.Length; i++) list[i] = new EditorBuildSettingsScene(ScenePaths[i], true);
+        EditorBuildSettings.scenes = list;
+        Debug.Log("[Build] " + list.Length + " scenes are in Build Settings.");
     }
 
     [MenuItem("SHANG-RINGS/2. Build WebGL zip for itch.io")]
@@ -35,7 +44,7 @@ public static class BuildTools
         }
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = new[] { ScenePath },
+            scenes = ScenePaths,
             locationPathName = dir,
             target = BuildTarget.WebGL,
             options = BuildOptions.None
