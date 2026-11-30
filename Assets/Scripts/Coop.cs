@@ -289,6 +289,8 @@ public class Coop : MonoBehaviour
             DestroyAvatar();
             avatar = RemoteAvatar.Create(g != null ? g.user : "PARTNER", g != null ? g.suit : 0, true, at);
             avatarOrbit = OrbitRings.Attach(avatar.transform, true);       // the guest's rings are blue
+            var av = avatar;
+            AbilityRings.Attach(av.transform, 1, () => av.Body != null ? AbilityRings.FromSkill(av.Body.Skill) : 0);
         }
         else
         {

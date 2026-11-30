@@ -55,7 +55,11 @@ public class Abilities : MonoBehaviour
         if (player == null)
         {
             var p = GameObject.FindWithTag("Player");
-            if (p != null) { player = p.transform; rb = p.GetComponent<Rigidbody2D>(); }
+            if (p != null)
+            {
+                player = p.transform; rb = p.GetComponent<Rigidbody2D>();
+                AbilityRings.Attach(player, 0, () => Dashing ? 1 : (Flying || Landing ? 2 : 0));
+            }
             return;
         }
         float dt = Time.deltaTime;
