@@ -215,6 +215,8 @@ public class TenRing : MonoBehaviour
 
     Vector2 Anchor() { return (Vector2)owner.position + new Vector2(0f, 0.45f) * GS.S; }
 
+    static float phase; static int phaseFrame = -1;      // shared, so every ring in the orbit keeps its spacing
+
     void LateUpdate()
     {
         if (owner == null) return;
@@ -223,10 +225,13 @@ public class TenRing : MonoBehaviour
 
         if (State == RingState.Orbit)
         {
-            float a = Time.time * 1.8f + index * (Mathf.PI * 2f / Total);
+            bool fly = Abilities.Flying || Abilities.Landing;      // in flight the same rings spin as a halo under the feet
+            if (phaseFrame != Time.frameCount) { phaseFrame = Time.frameCount; phase += Time.deltaTime * (fly ? 5f : 1.8f); }
+            float a = phase + index * (Mathf.PI * 2f / Total);
             float sn = Mathf.Sin(a), cs = Mathf.Cos(a);
             bool back = sn > 0f;
-            transform.position = Anchor() + new Vector2(cs * 0.62f, sn * 0.22f) * GS.S;
+            Vector2 centre = fly ? (Vector2)owner.position + Vector2.down * 0.1f * GS.S : Anchor();
+            transform.position = centre + new Vector2(cs * (fly ? 0.8f : 0.62f), sn * (fly ? 0.3f : 0.22f)) * GS.S;
             float depth = 0.5f - 0.5f * sn;                       // 0 = far back .. 1 = near front
             float s = Mathf.Lerp(0.2f, 0.32f, depth) * GS.S;
             float flip = 0.25f + 0.75f * Mathf.Abs(Mathf.Cos(Time.time * 3f + index));  // spins around its own axis

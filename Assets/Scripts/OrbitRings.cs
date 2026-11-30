@@ -4,6 +4,8 @@ public class OrbitRings : MonoBehaviour
 {
     const int Total = 10;
     public int ready = Total;
+    public System.Func<bool> flying;          // true while the owner is flying: the rings spin as a halo under the feet
+    float phase;
     Transform owner; SpriteRenderer ownerSr;
     SpriteRenderer[] v = new SpriteRenderer[Total], g = new SpriteRenderer[Total];
 
@@ -31,7 +33,9 @@ public class OrbitRings : MonoBehaviour
     {
         if (owner == null) return;
         bool show = GameState.Mode == GameMode.Playing;
-        Vector2 anchor = (Vector2)owner.position + new Vector2(0f, 0.45f) * GS.S;
+        bool fly = flying != null && flying();
+        phase += Time.deltaTime * (fly ? 5f : 1.8f);
+        Vector2 anchor = fly ? (Vector2)owner.position + Vector2.down * 0.1f * GS.S : (Vector2)owner.position + new Vector2(0f, 0.45f) * GS.S;
         int layerId = ownerSr != null ? ownerSr.sortingLayerID : SortingLayer.NameToID(GameState.ActorLayer);
         int ord = ownerSr != null ? ownerSr.sortingOrder : 2;
         for (int i = 0; i < Total; i++)
@@ -39,10 +43,10 @@ public class OrbitRings : MonoBehaviour
             bool on = show && i < ready;
             v[i].enabled = on; g[i].enabled = on;
             if (!on) continue;
-            float a = Time.time * 1.8f + i * (Mathf.PI * 2f / Total);
+            float a = phase + i * (Mathf.PI * 2f / Total);
             float sn = Mathf.Sin(a), cs = Mathf.Cos(a);
             bool back = sn > 0f;
-            v[i].transform.position = anchor + new Vector2(cs * 0.62f, sn * 0.22f) * GS.S;
+            v[i].transform.position = anchor + new Vector2(cs * (fly ? 0.8f : 0.62f), sn * (fly ? 0.3f : 0.22f)) * GS.S;
             float depth = 0.5f - 0.5f * sn;
             float s = Mathf.Lerp(0.2f, 0.32f, depth) * GS.S;
             float flip = 0.25f + 0.75f * Mathf.Abs(Mathf.Cos(Time.time * 3f + i));

@@ -290,13 +290,14 @@ public class Coop : MonoBehaviour
             avatar = RemoteAvatar.Create(g != null ? g.user : "PARTNER", g != null ? g.suit : 0, true, at);
             avatarOrbit = OrbitRings.Attach(avatar.transform, true);       // the guest's rings are blue
             var av = avatar;
+            avatarOrbit.flying = () => av.Body != null && AbilityRings.FromSkill(av.Body.Skill) == 2;
             AbilityRings.Attach(av.transform, 1, () => av.Body != null ? AbilityRings.FromSkill(av.Body.Skill) : 0);
         }
         else
         {
             foreach (var c in new List<Chest>(Chest.All)) if (c != null) Destroy(c.gameObject);
             var lp = GameObject.FindWithTag("Player");
-            if (lp != null) myOrbit = OrbitRings.Attach(lp.transform, true);                      // our own blue rings
+            if (lp != null) { myOrbit = OrbitRings.Attach(lp.transform, true); myOrbit.flying = () => Abilities.Flying || Abilities.Landing; }                      // our own blue rings
         }
     }
 

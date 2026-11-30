@@ -1,15 +1,14 @@
 using UnityEngine;
 
-/// <summary>Ring effects for the abilities: a dash leaves a trail of ring gates, flight spins a halo of rings under the hero.</summary>
+/// <summary>Ring effects for the abilities: a dash leaves a trail of ring gates, flight adds soft ring waves under the hero (the orbit rings themselves spin as the halo).</summary>
 public class AbilityRings : MonoBehaviour
 {
-    const int Gates = 12, Halo = 8;
+    const int Gates = 12;
     const float GateLife = 0.5f, BurstLife = 0.38f;
 
     class Gate { public SpriteRenderer sr; public Vector2 pos, dir; public float born = -99f; }
 
     readonly Gate[] gates = new Gate[Gates];
-    readonly SpriteRenderer[] halo = new SpriteRenderer[Halo], haloGlow = new SpriteRenderer[Halo];
     SpriteRenderer pulseA, pulseB, burst;
     Transform owner; SpriteRenderer ownerSr; System.Func<int> state;
     int mode, prev, nextGate;                 // mode: 0 = this player, 1 = remote guest (blue), 2 = remote host (gold)
@@ -28,7 +27,6 @@ public class AbilityRings : MonoBehaviour
         a.lastPos = owner.position;
         Sprite ring = GameAssets.Single("ring");
         for (int i = 0; i < Gates; i++) a.gates[i] = new Gate { sr = Make(go.transform, ring) };
-        for (int i = 0; i < Halo; i++) { a.halo[i] = Make(go.transform, ring); a.haloGlow[i] = Make(go.transform, GameAssets.Glow); }
         a.pulseA = Make(go.transform, ring); a.pulseB = Make(go.transform, ring); a.burst = Make(go.transform, ring);
         return a;
     }
@@ -109,39 +107,20 @@ public class AbilityRings : MonoBehaviour
     void DrawHalo(int st, Vector2 p, int layer, int ord)
     {
         bool on = st == 2;
-        float blink = 1f;
-        if (on && mode == 0 && (Abilities.Landing || Abilities.FlyLeft < 1f)) blink = 0.55f + 0.45f * Mathf.Sin(Time.time * 22f);
         pulseA.enabled = pulseB.enabled = on;
-        for (int i = 0; i < Halo; i++) halo[i].enabled = haloGlow[i].enabled = on;
         if (!on) return;
-
+        float blink = 1f;
+        if (mode == 0 && (Abilities.Landing || Abilities.FlyLeft < 1f)) blink = 0.55f + 0.45f * Mathf.Sin(Time.time * 22f);
         Color c = Main(2);
-        Vector2 centre = p + Vector2.down * 0.1f * GS.S;
-        for (int i = 0; i < Halo; i++)
-        {
-            float a = Time.time * 5f + i * (Mathf.PI * 2f / Halo);
-            float sn = Mathf.Sin(a), cs = Mathf.Cos(a);
-            bool back = sn > 0f;
-            Vector2 at = centre + new Vector2(cs * 0.8f, sn * 0.3f) * GS.S;
-            float s = Mathf.Lerp(0.22f, 0.34f, 0.5f - 0.5f * sn) * GS.S;
-            float flip = 0.3f + 0.7f * Mathf.Abs(Mathf.Cos(Time.time * 4f + i));
-            halo[i].transform.position = at;
-            halo[i].transform.localScale = new Vector3(s * flip, s, 1f);
-            halo[i].color = Alpha(back ? c * 0.8f : c, blink);
-            halo[i].sortingLayerID = layer; halo[i].sortingOrder = back ? ord - 2 : ord + 1;
-            haloGlow[i].transform.position = at;
-            haloGlow[i].transform.localScale = Vector3.one * s * 1.9f;
-            haloGlow[i].color = Alpha(c, 0.3f * blink);
-            haloGlow[i].sortingLayerID = layer; haloGlow[i].sortingOrder = halo[i].sortingOrder - 1;
-        }
+        Vector2 centre = p + Vector2.down * 0.2f * GS.S;
         for (int j = 0; j < 2; j++)
         {
             var r = j == 0 ? pulseA : pulseB;
             float ph = (Time.time * 1.2f + j * 0.5f) % 1f;
             float s = Mathf.Lerp(0.8f, 2.2f, ph) * GS.S;
-            r.transform.position = centre + Vector2.down * 0.1f * GS.S;
+            r.transform.position = centre;
             r.transform.localScale = new Vector3(s, s * 0.4f, 1f);
-            r.color = Alpha(c, (1f - ph) * 0.6f * blink);
+            r.color = Alpha(c, (1f - ph) * 0.5f * blink);
             r.sortingLayerID = layer; r.sortingOrder = ord - 3;
         }
     }
